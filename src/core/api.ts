@@ -3,6 +3,7 @@ import FormData from 'form-data';
 import { createReadStream } from 'fs';
 import { basename } from 'path';
 import logger from '../utils/logger.js';
+import { getVersion } from '../utils/getVersion.js';
 import auth from './auth.js';
 import type {
   Partner,
@@ -50,7 +51,7 @@ export class ApiService {
       timeout: 60000,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'vitrin-cli/1.0.0',
+        'User-Agent': `vitrin-cli/${getVersion()}`,
         'accept-language': 'en',
       },
     });

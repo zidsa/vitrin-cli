@@ -26,6 +26,9 @@ partner update. Release together with the backend change that turns review on.
 - TUI *Manage Themes* says a saved name or description is reviewed with the
   next version and goes live when it is published, instead of "updated
   successfully".
+- API requests send the CLI's own version in the User-Agent
+  (`vitrin-cli/1.5.0`) instead of a fixed `vitrin-cli/1.0.0`, so the API can
+  tell which version a partner runs.
 
 ### Fixed
 - A command's own `-v, --version` option (`status -v <id>`, `push -v 1.2.0`,

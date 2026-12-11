@@ -5,6 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import open from 'open';
 import logger from '../utils/logger.js';
+import { getVersion } from '../utils/getVersion.js';
 
 const CONFIG_DIR = join(homedir(), '.vitrin');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -251,7 +252,7 @@ export class AuthManager {
         headers: {
           'x-partner-token': token,
           'Content-Type': 'application/json',
-          'User-Agent': 'vitrin-cli/1.0.0',
+          'User-Agent': `vitrin-cli/${getVersion()}`,
           'accept-language': 'en',
         },
         timeout: 5000,

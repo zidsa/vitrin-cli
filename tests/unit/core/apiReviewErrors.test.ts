@@ -11,8 +11,11 @@ jest.mock('axios', () => ({
     })),
   },
 }));
-// auth and logger pull in ESM-only packages (open, chalk) that this Jest
-// setup cannot load; the error handling under test needs neither.
+// auth and logger pull in ESM-only packages (open, chalk), and getVersion uses
+// import.meta, none of which this Jest setup can load.
+jest.mock('../../../src/utils/getVersion', () => ({
+  getVersion: () => '9.9.9',
+}));
 jest.mock('../../../src/core/auth', () => ({
   __esModule: true,
   default: {
@@ -68,6 +71,14 @@ describe('ApiService review-flow errors', () => {
     }) as any;
     apiService = new ApiService();
     onResponseError = responseUse.mock.calls[0]![1] as ErrorHandler;
+  });
+
+  it('sends the CLI version in the User-Agent', () => {
+    expect(mockedAxios.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'User-Agent': 'vitrin-cli/9.9.9' }),
+      })
+    );
   });
 
   it('lists every field and message of a 400 body', async () => {
