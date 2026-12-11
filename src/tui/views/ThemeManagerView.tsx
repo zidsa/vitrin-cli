@@ -212,7 +212,10 @@ export const ThemeManagerView: React.FC<ThemeManagerViewProps> = ({
 
       await apiService.updateTheme(selectedTheme.id, payload);
 
-      setMessage(`✅ Theme "${editValues.name_en}" updated successfully!`);
+      setMessage(
+        `✅ Saved "${editValues.name_en}". Name and description changes are ` +
+          'reviewed with your next version and go live when Zid staff publish it.'
+      );
       setMode('success');
     } catch (err: any) {
       setError(err.message || 'Failed to update theme');

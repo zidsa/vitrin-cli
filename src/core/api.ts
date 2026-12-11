@@ -3,6 +3,7 @@ import FormData from 'form-data';
 import { createReadStream } from 'fs';
 import { basename } from 'path';
 import logger from '../utils/logger.js';
+import { getVersion } from '../utils/getVersion.js';
 import auth from './auth.js';
 import type {
   Partner,
@@ -12,7 +13,35 @@ import type {
   ThemeType,
   Theme,
 } from '../types/index.js';
-import type { ThemeVersionStatus } from './themeStatus.js';
+import {
+  REVIEW_LOCK_HINT,
+  hasListingIssues,
+  listingIncompleteHint,
+  type ThemeVersionStatus,
+} from './themeStatus.js';
+
+/** A 4xx response, with its status and body for callers that need more than the message. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly data: unknown
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/** DRF field errors, one `field: message` line per field. */
+function fieldErrorLines(data: Record<string, unknown>): string[] {
+  return Object.entries(data).flatMap(([key, value]) =>
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(message => typeof message === 'string')
+      ? [`${key}: ${value.join(' ')}`]
+      : []
+  );
+}
 
 export class ApiService {
   private client: AxiosInstance;
@@ -22,7 +51,7 @@ export class ApiService {
       timeout: 60000,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'vitrin-cli/1.0.0',
+        'User-Agent': `vitrin-cli/${getVersion()}`,
         'accept-language': 'en',
       },
     });
@@ -85,19 +114,20 @@ export class ApiService {
       }
     }
 
+    const fieldErrors = fieldErrorLines(data);
+    if (fieldErrors.length > 0) {
+      return fieldErrors.join('\n');
+    }
+
     const keys = Object.keys(data);
     for (const key of keys) {
-      if (key !== 'status' && key !== 'statusCode' && data[key]) {
-        if (typeof data[key] === 'string') {
-          return data[key];
-        }
-        if (
-          Array.isArray(data[key]) &&
-          data[key].length > 0 &&
-          typeof data[key][0] === 'string'
-        ) {
-          return data[key][0];
-        }
+      if (
+        key !== 'status' &&
+        key !== 'statusCode' &&
+        typeof data[key] === 'string' &&
+        data[key]
+      ) {
+        return data[key];
       }
     }
 
@@ -239,7 +269,14 @@ export class ApiService {
 
           const errorDetail = this.extractErrorMessage(error.response?.data);
           if (errorDetail) {
-            throw new Error(`Access denied: ${errorDetail}`);
+            const hint = errorDetail.includes('waiting for review')
+              ? ` ${REVIEW_LOCK_HINT}`
+              : '';
+            throw new ApiError(
+              `Access denied: ${errorDetail}${hint}`,
+              status,
+              error.response?.data
+            );
           } else {
             throw new Error(
               'Access denied. Check your permissions for this resource.'
@@ -261,7 +298,7 @@ export class ApiService {
         if (status >= 400) {
           const errorDetail = this.extractErrorMessage(error.response?.data);
           if (errorDetail) {
-            throw new Error(errorDetail);
+            throw new ApiError(errorDetail, status, error.response?.data);
           }
         }
 
@@ -518,6 +555,22 @@ export class ApiService {
       );
       return response.data;
     } catch (error: any) {
+      if (
+        status === 'pending_review' &&
+        error instanceof ApiError &&
+        hasListingIssues(error.data)
+      ) {
+        const fields = fieldErrorLines(error.data as Record<string, unknown>);
+        throw new ApiError(
+          [
+            'The theme listing is incomplete:',
+            ...fields.map(line => `  • ${line}`),
+            listingIncompleteHint(),
+          ].join('\n'),
+          error.status,
+          error.data
+        );
+      }
       const errorMessage = this.extractErrorMessage(error.response?.data);
       if (errorMessage) {
         logger.error(`Failed to update theme version status: ${errorMessage}`);

@@ -181,23 +181,28 @@ Statuses:
   draft, pending_review, in_review, approved, rejected,
   published, deprecated, archived
 
-Partner-allowed transitions (admin-only ones are filtered out):
+Partner-allowed transitions (Zid staff make the others):
   draft           → pending_review, archived
-  pending_review  → draft
-  approved        → published, archived
+  pending_review  → draft        (withdraw the review request)
+  in_review       → draft        (withdraw the review request)
+  approved        → archived
   rejected        → draft, archived
   published       → deprecated
   archived        → draft
 
-Partners cannot change status when the version is in_review or deprecated.
-The CLI shows the allowed targets for the current state and validates the
-transition before calling the API.
+Zid staff review, approve and publish versions. Partners cannot change the
+status of a deprecated version. The CLI shows the allowed targets for the
+current state and validates the transition before calling the API.
+
+Before you submit, complete the theme listing on the partners dashboard: name,
+short description and description in Arabic and English, a cover image, at
+least one gallery image and a support email.
 
 Examples:
   $ vitrin status                              # interactive: shows current + allowed
   $ vitrin status --target pending_review      # submit latest draft for review
+  $ vitrin status --target draft               # withdraw the review request
   $ vitrin status -v <version-id> -s archived  # archive a specific version
-  $ vitrin status --target published --yes     # promote (when allowed) without prompt
 `
 );
 

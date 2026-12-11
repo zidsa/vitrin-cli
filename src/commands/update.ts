@@ -1,4 +1,4 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { resolve, basename } from 'path';
 import { promises as fs } from 'fs';
 import logger from '../utils/logger.js';
@@ -7,6 +7,7 @@ import auth from '../core/auth.js';
 import buildService from '../utils/build.js';
 import { ThemeManager } from '../core/theme.js';
 import type { ThemeUploadResponse } from '../types/index.js';
+import { submitForReviewSteps } from '../core/themeStatus.js';
 
 const updateCommand = new Command('update')
   .description('Update an existing theme with a new version')
@@ -18,7 +19,8 @@ const updateCommand = new Command('update')
   .option('-n, --name <name>', 'Custom name for the theme build')
   .option('-b, --build', 'Build theme before updating')
   .option('--validate', 'Validate theme structure before updating')
-  .option('--publish', 'Publish the version after upload (default: draft)')
+  // Kept so existing scripts don't fail on an unknown option: Zid staff publish.
+  .addOption(new Option('--publish').hideHelp())
   .action(async (themeId: string, themePath: string, options) => {
     try {
       await auth.requireAuth();
@@ -140,32 +142,27 @@ const updateCommand = new Command('update')
       }
 
       if (options.publish) {
-        logger.loading('Publishing theme version...');
-        try {
-          await apiService.updateThemeVersionStatus(
-            themeId,
-            versionData.theme_version.id,
-            'published'
-          );
-          logger.success('Theme version published successfully!');
-        } catch (error) {
-          logger.error('Failed to publish theme version:', error as Error);
-          logger.warn(
-            'The version remains in draft status. You can publish it later.'
-          );
-        }
-      } else {
-        logger.info('Theme version created in draft status.');
-        logger.info(
-          'To publish this version, use the publish command or add --publish flag.'
+        logger.warn(
+          '--publish is ignored: Zid staff publish theme versions after review.'
         );
+      }
+      logger.info('Theme version created in draft status.');
+      logger.info(
+        'Zid staff publish it after you submit it for review and they approve it. Submit it with:'
+      );
+      for (const step of submitForReviewSteps(
+        versionData.theme_version.id,
+        versionData.theme_version.status,
+        themeId
+      )) {
+        logger.info(`  $ ${step}`);
       }
 
       logger.success('\nTheme updated successfully!');
       logger.info(`Theme ID: ${themeId}`);
       logger.info(`Version: ${options.version}`);
       logger.info(`Version ID: ${versionData.theme_version.id}`);
-      logger.info(`Status: ${options.publish ? 'Published' : 'Draft'}`);
+      logger.info('Status: Draft');
     } catch (error) {
       if (
         error instanceof Error &&
@@ -185,7 +182,7 @@ updateCommand.addHelpText(
   `
 Examples:
   $ vitrin update abc123 --version 1.0.1 --changelog "Bug fixes"
-  $ vitrin update abc123 ./theme --version 2.0.0 --changelog "Major update" --publish
+  $ vitrin update abc123 ./theme --version 2.0.0 --changelog "Major update"
   $ vitrin update abc123 --build --version 1.1.0 --changelog "New features"
   $ vitrin update abc123 --validate --version 1.0.2 --changelog "Security patch"
   $ vitrin update abc123 --version 1.0.1 --changelog "Bug fixes" --changelog-ar "إصلاحات الأخطاء"
@@ -193,7 +190,9 @@ Examples:
 Note:
   - Version should follow semantic versioning (e.g., 1.0.0, 1.0.1, 2.0.0)
   - Changelog is required to describe what changed in this version
-  - By default, versions are created as drafts. Use --publish to make them live
+  - Versions are created as drafts. Submit the latest for review with
+    "vitrin status -t <theme-id> --target pending_review"; Zid staff publish
+    it after approving it
   - If no built theme is found, it will be built automatically
 `
 );

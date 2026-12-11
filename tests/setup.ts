@@ -1,15 +1,11 @@
 import { mkdirSync, rmSync } from 'fs';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+import { join } from 'path';
 
+// ts-jest compiles tests to CommonJS, where `import.meta` does not parse and
+// Jest always defines `__dirname`.
 declare const __dirname: string;
 
-const here =
-  typeof __dirname !== 'undefined'
-    ? __dirname
-    : dirname(fileURLToPath(import.meta.url));
-
-export const TEST_DIR = join(here, 'fixtures');
+export const TEST_DIR = join(__dirname, 'fixtures');
 export const TEST_THEME_DIR = join(TEST_DIR, 'test-theme');
 
 declare const beforeAll: (fn: () => void) => void;
