@@ -53,7 +53,6 @@ const program = new Command();
 program
   .name('vitrin')
   .description('Modern CLI for Zid theme development')
-  .version(packageJson.version, '-v, --version', 'Show version number')
   .helpOption('-h, --help', 'Show help information')
   .configureHelp({
     sortSubcommands: true,
@@ -115,6 +114,17 @@ program.addCommand(statusCommand);
 program.addCommand(downloadCommand);
 program.addCommand(presetsCommand);
 
+// The root `-v, --version` is registered only when no command is given:
+// commander reads root options after the command name too, so it would take
+// a command's own `-v` (`status -v <id>`, `push -v 1.2.0`).
+const firstOperand = process.argv.slice(2).find(arg => !arg.startsWith('-'));
+const commandGiven = program.commands.some(
+  command => command.name() === firstOperand
+);
+if (!commandGiven) {
+  program.version(packageJson.version, '-v, --version', 'Show version number');
+}
+
 program.on('--help', () => {
   console.log('');
   console.log('Getting Started:');
@@ -152,7 +162,10 @@ async function main(): Promise<void> {
     const isLoginCommand = process.argv.includes('login');
     const isLogoutCommand = process.argv.includes('logout');
     const isHelpCommand = process.argv.includes('--help') || process.argv.includes('-h') || process.argv.includes('help');
-    const isVersionCommand = process.argv.includes('--version') || process.argv.includes('-v') || process.argv.includes('version');
+    const isVersionCommand =
+      (!commandGiven &&
+        (process.argv.includes('--version') || process.argv.includes('-v'))) ||
+      firstOperand === 'version';
     if (!isLoginCommand && !isLogoutCommand && !isHelpCommand && !isVersionCommand) {
       const hasToken = await authManager.isAuthenticated();
       if (!hasToken) {
