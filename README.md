@@ -137,18 +137,36 @@ $ vitrin push --store 123456 --activate
 ✅ Theme pushed successfully!
 Theme ID: abc123
 Version: 1.0.0
+
+This upload is a draft. Stores keep the published version until you submit this one for review and Zid staff approve and publish it.
+Submit it for review:
+  $ vitrin status -v <version-id> --target pending_review
 ```
+
+#### Review before publishing
+
+Every push is a draft. Nothing reaches stores until you submit the version for
+review (`vitrin status --target pending_review`) and Zid staff approve and
+publish it; partners cannot publish a version themselves. To change a version
+that is waiting for review, withdraw the request first with
+`vitrin status --target draft`, then push and submit again.
+
+A submission is refused until the theme listing is complete: name, short
+description and description in Arabic and English, a cover image, at least
+one gallery image and a support email. Vitrin lists every missing field.
+Fill the listing in on the partners dashboard: the CLI cannot set the short
+description or images.
 
 #### Update the latest version vs. create a new one
 
-By default `vitrin push` updates the latest existing version of the theme in
-place (the backend treats `keep_using_latest=true` as the default). Pass
-`--new-version` (TUI: pick *Create a new version* in the push wizard) to cut a
-fresh version instead.
+By default `vitrin push` updates the latest version of the theme (the backend
+treats `keep_using_latest=true` as the default). Pass `--new-version` (TUI:
+pick *Create a new version* in the push wizard) to cut a fresh version instead.
 
 **Update the latest version (default — no flag).** Use for changes that don't
 move asset URLs or break clients that have already cached the previous push.
-Stores already on the latest version pick the changes up immediately.
+This updates your draft version; if the latest version is live, Zid creates a
+new draft copied from it and the live version does not change.
 - Quick template patches in `.jinja` files
 - Bugfixes in templates or translations
 - Copy / wording / translation tweaks
@@ -164,7 +182,7 @@ Existing installs stay on the older version until they update explicitly, so
 cached-asset clients keep matching the templates they were served with.
 
 ```bash
-# in-place patch on latest version (template tweak, copy fix, bugfix)
+# patch the latest version's draft (template tweak, copy fix, bugfix)
 vitrin push
 
 # cut a fresh version (assets moved / breaking change)
@@ -229,9 +247,10 @@ on any theme row.
 line of its English changelog. Selecting a row reveals the full detail
 panel.
 
-**Editing a changelog.** Press `[E]` on a version to edit. The form
-walks through `changelog.en` then `changelog.ar` (optional), and saves
-via `PATCH /v2/themes/{id}/versions/{vid}/`. Only one language required.
+**Editing a changelog.** Press `[E]` on a draft or rejected version to
+edit; the others are frozen or waiting for review. The form walks through
+`changelog.en` then `changelog.ar` (optional), and saves via
+`PATCH /v2/themes/{id}/versions/{vid}/`. Only one language required.
 
 **Changing status.** Press `[S]` on a version to open a status picker.
 Vitrin pulls allowed transitions from the same partner-allowed
@@ -283,7 +302,8 @@ The TUI *Manage Themes* view now edits English and Arabic for both
 fields. Pressing `[E]` on a row cycles through `name (en)`,
 `name (ar)`, `description (en)`, `description (ar)`. Arabic fields are
 optional — empty values are dropped from the payload, so you can clear
-an Arabic translation by leaving the field blank.
+an Arabic translation by leaving the field blank. Saved changes are
+reviewed with your next version and go live when Zid staff publish it.
 
 ### Local Theme Registry
 
@@ -514,7 +534,7 @@ vitrin status [options]
 Reads or changes the lifecycle status of a theme version. Defaults to the
 linked theme's latest version when no IDs are passed. The CLI knows the
 status state machine and only offers transitions the partner is allowed to
-make.
+make. Zid staff review, approve and publish versions.
 
 **Options:**
 - `-t, --theme <id>` - Theme ID (default: linked theme)
@@ -530,8 +550,9 @@ make.
 | From            | Allowed targets         |
 | --------------- | ----------------------- |
 | draft           | pending_review, archived|
-| pending_review  | draft                   |
-| approved        | published, archived     |
+| pending_review  | draft (withdraw)        |
+| in_review       | draft (withdraw)        |
+| approved        | archived                |
 | rejected        | draft, archived         |
 | published       | deprecated              |
 | archived        | draft                   |
@@ -545,6 +566,7 @@ Allowed transitions: pending_review, archived
 ? Move to: › Pending Review (pending_review)
 
 $ vitrin status --target pending_review --yes   # submit for review, no prompt
+$ vitrin status --target draft                  # withdraw the review request
 $ vitrin status -v <version-id> -s archived     # archive a specific version
 ```
 

@@ -29,7 +29,7 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<
   draft: ['pending_review', 'archived'],
   pending_review: ['draft', 'in_review'],
   in_review: ['draft', 'approved', 'rejected'],
-  approved: ['published', 'archived'],
+  approved: ['published', 'rejected', 'archived'],
   rejected: ['draft', 'archived'],
   published: ['deprecated'],
   deprecated: [],
@@ -37,15 +37,67 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<
 };
 
 export const PARTNER_BLOCKED_FROM_STATUSES: ThemeVersionStatus[] = [
-  'in_review',
   'deprecated',
 ];
 
+// Zid staff review, approve, reject and publish versions.
 export const PARTNER_BLOCKED_TARGET_STATUSES: ThemeVersionStatus[] = [
   'in_review',
   'approved',
   'rejected',
+  'published',
 ];
+
+// The API refuses a changelog edit on any other status: the version is frozen
+// or waiting for review.
+export const CHANGELOG_EDITABLE_STATUSES: ThemeVersionStatus[] = [
+  'draft',
+  'rejected',
+];
+
+export const DRAFT_UPLOAD_NOTICE =
+  'This upload is a draft. Stores keep the published version until you ' +
+  'submit this one for review and Zid staff approve and publish it.';
+
+export const REVIEW_LOCK_HINT =
+  'Run `vitrin status --target draft` to withdraw the review request.';
+
+const partnerDashboardUrl = (): string =>
+  process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa';
+
+export const listingIncompleteHint = (): string =>
+  `Complete the theme listing on the partners dashboard (${partnerDashboardUrl()}), ` +
+  'then submit again. The CLI cannot set the short description or images.';
+
+/** Whether a 400 body names listing fields, e.g. `short_description.en` or `meta.image`. */
+export function hasListingIssues(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    Object.keys(data).some(key =>
+      /^(name|short_description|description|meta)\./.test(key)
+    )
+  );
+}
+
+/**
+ * The commands that send an uploaded version to review. A rejected version
+ * goes back to draft first; a published one (Zid's own themes ship in place)
+ * needs none. Pass the theme id when the command may run outside the theme's
+ * directory.
+ */
+export function submitForReviewSteps(
+  versionId: string,
+  status: string | undefined,
+  themeId?: string
+): string[] {
+  if (status === 'published') return [];
+  const command = (target: ThemeVersionStatus): string =>
+    `vitrin status ${themeId ? `-t ${themeId} ` : ''}-v ${versionId} --target ${target}`;
+  return status === 'rejected'
+    ? [command('draft'), command('pending_review')]
+    : [command('pending_review')];
+}
 
 export interface PartnerTransitionInfo {
   current: ThemeVersionStatus;

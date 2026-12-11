@@ -22,6 +22,10 @@ import {
   parseSemVer,
   type BumpKind,
 } from '../../utils/version.js';
+import {
+  DRAFT_UPLOAD_NOTICE,
+  submitForReviewSteps,
+} from '../../core/themeStatus.js';
 
 interface PushViewProps {
   onComplete: () => void;
@@ -62,6 +66,7 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
   const [changelogAr, setChangelogAr] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [logs, setLogs] = useState<string[]>([]);
+  const [submitSteps, setSubmitSteps] = useState<string[]>([]);
   const [stepError, setStepError] = useState<string>('');
   const [discouragedTemplates, setDiscouragedTemplates] = useState<string[]>(
     []
@@ -446,6 +451,7 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
       }
 
       await themeManager.recordPush(pushRecord);
+      setSubmitSteps(submitForReviewSteps(versionData.id, versionData.status));
 
       if (selectedStore && selectedStore !== 'none') {
         const targetStore = stores.find(s => s.store_id === selectedStore);
@@ -509,6 +515,18 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
         <Text color="green" bold>
           ✅ Theme pushed successfully ({computedVersion})!
         </Text>
+        {submitSteps.length > 0 && (
+          <Box flexDirection="column" marginTop={1}>
+            <Text color="yellow">{DRAFT_UPLOAD_NOTICE}</Text>
+            <Text>Submit it for review:</Text>
+            {submitSteps.map(command => (
+              <Text key={command} color="cyan">
+                {'  $ '}
+                {command}
+              </Text>
+            ))}
+          </Box>
+        )}
         <Box marginTop={1}>
           <Text dimColor>Press any key to continue</Text>
         </Box>
@@ -597,18 +615,24 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
         <Text color="cyan" bold>Step 2 — Version strategy:</Text>
         <Box flexDirection="column" marginTop={1} marginBottom={1}>
           <Text dimColor>
-            • Update latest (default): ships in-place. Safe for template
+            • Update latest (default): updates your draft, or a new draft
           </Text>
           <Text dimColor>
-            {'  '}patches, translation tweaks and bugfixes that don't move
+            {'  '}copied from the live version. For template patches,
           </Text>
-          <Text dimColor>{'  '}asset URLs.</Text>
+          <Text dimColor>
+            {'  '}translation tweaks and bugfixes that don't move asset URLs.
+          </Text>
           <Text dimColor>
             • New version: required when asset paths change. Older installs
           </Text>
           <Text dimColor>
             {'  '}stay on the previous version so cached assets still match.
           </Text>
+          <Text dimColor>
+            Either way the upload is a draft until Zid staff approve and
+          </Text>
+          <Text dimColor>{'  '}publish it.</Text>
           {latestVersion && (
             <Text dimColor>
               Current latest: <Text color="cyan">{latestVersion}</Text>
@@ -640,7 +664,7 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
           <Text>
             A new version is permanent — existing stores stay on their
             current version until they explicitly update. Make sure you need
-            this rather than updating the latest version in place.
+            this rather than updating the latest version.
           </Text>
           {latestVersion ? (
             <Text dimColor>
@@ -749,7 +773,7 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
         <Box marginTop={1} marginBottom={1}>
           <Text dimColor>
             {strategy === 'keep'
-              ? `Will update latest version ${latestVersion ?? '(unknown)'} in place.`
+              ? `Will update the draft of latest version ${latestVersion ?? '(unknown)'}.`
               : `Will create new version ${computedVersion}.`}
           </Text>
         </Box>
@@ -800,7 +824,7 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
             <Text dimColor>Strategy: </Text>
             <Text color="yellow">
               {strategy === 'keep'
-                ? `Update latest version (${latestVersion ?? 'unknown'}) in place`
+                ? `Update the draft of latest version (${latestVersion ?? 'unknown'})`
                 : `Create new version ${computedVersion}`}
             </Text>
           </Text>

@@ -21,6 +21,10 @@ import {
   type BumpKind,
 } from '../utils/version.js';
 import type { Theme, ThemeVersion } from '../types/index.js';
+import {
+  DRAFT_UPLOAD_NOTICE,
+  submitForReviewSteps,
+} from '../core/themeStatus.js';
 
 interface PushOptions {
   store?: string;
@@ -374,6 +378,18 @@ async function pushTheme(options: PushOptions): Promise<void> {
     console.log(chalk.green('\n✅ Theme pushed successfully!'));
     console.log(chalk.dim(`Theme ID: ${theme.id}`));
     console.log(chalk.dim(`Version: ${versionData.version}`));
+
+    const submitSteps = submitForReviewSteps(
+      versionData.id,
+      versionData.status
+    );
+    if (submitSteps.length > 0) {
+      console.log(chalk.yellow(`\n${DRAFT_UPLOAD_NOTICE}`));
+      console.log('Submit it for review:');
+      for (const step of submitSteps) {
+        console.log(chalk.cyan(`  $ ${step}`));
+      }
+    }
   } catch (error) {
     spinner.fail('Push failed');
     logger.error('Push error:', error as Error);
@@ -393,7 +409,7 @@ const pushCommand = new Command('push')
   .option('--changelog-ar <text>', 'Version changelog (Arabic)')
   .option(
     '-n, --new-version',
-    'Create a new theme version instead of updating the latest one. Use when assets paths have changed and cached assets in users\' browsers would break compatibility. Omit for quick template patches and bugfixes that should ship in-place on the existing version.'
+    'Create a new theme version instead of updating the latest one. Use when assets paths have changed and cached assets in users\' browsers would break compatibility. Omit for quick template patches and bugfixes. Either way the upload is a draft until Zid staff approve and publish it.'
   )
   .option(
     '-b, --bump <kind>',
@@ -420,7 +436,8 @@ When to use --new-version:
     - Quick template patches (.jinja text/markup tweaks)
     - Bugfixes in templates or translations
     - Copy / translation updates
-    Stores already on the latest version pick up the changes immediately.
+    Updates your draft version. If the latest version is live, Zid creates a
+    new draft copied from it: the live version does not change.
 
   Create a new version (--new-version):
     Required when published assets change in a way that could break users
@@ -431,8 +448,13 @@ When to use --new-version:
     Existing installs stay on the older version until they explicitly update,
     so cached-asset clients keep matching templates.
 
+Review:
+  Every push is a draft. Nothing reaches stores until you submit it for review
+  and Zid staff approve and publish it:
+    $ vitrin status --target pending_review
+
 Examples:
-  $ vitrin push                            # in-place patch on latest version
+  $ vitrin push                            # patch the latest version's draft
   $ vitrin push --new-version              # cut a fresh version (asset changes)
   $ vitrin push --store 123 --activate     # push and activate on a dev store
 `
