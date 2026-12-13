@@ -1,4 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  afterEach,
+} from '@jest/globals';
 import {
   mkdtempSync,
   mkdirSync,
@@ -11,6 +18,20 @@ import {
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { generateTranslations } from '../../../src/utils/translations';
+
+// The logger imports chalk, which is ESM-only and this Jest setup cannot load.
+jest.mock('../../../src/utils/logger', () => ({
+  __esModule: true,
+  default: {
+    debug: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
+    info: jest.fn(),
+    success: jest.fn(),
+    loading: jest.fn(),
+    log: jest.fn(),
+  },
+}));
 
 const PO_ESCAPES: Record<string, string> = {
   n: '\n',

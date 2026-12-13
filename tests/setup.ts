@@ -1,11 +1,10 @@
-import { mkdirSync, rmSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import { join } from 'path';
 
-// ts-jest compiles tests to CommonJS, where `import.meta` does not parse and
-// Jest always defines `__dirname`.
-declare const __dirname: string;
-
-export const TEST_DIR = join(__dirname, 'fixtures');
+// Each test file gets its own folder: Jest runs files in parallel workers, and
+// one file's cleanup must not delete a folder another file is working in.
+export const TEST_DIR = mkdtempSync(join(tmpdir(), 'vitrin-cli-test-'));
 export const TEST_THEME_DIR = join(TEST_DIR, 'test-theme');
 
 declare const beforeAll: (fn: () => void) => void;
@@ -14,7 +13,6 @@ declare const afterAll: (fn: () => void) => void;
 const noop = (): void => undefined;
 
 beforeAll(() => {
-  mkdirSync(TEST_DIR, { recursive: true });
   mkdirSync(TEST_THEME_DIR, { recursive: true });
 });
 

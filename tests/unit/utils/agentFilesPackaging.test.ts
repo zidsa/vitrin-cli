@@ -1,9 +1,30 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  afterEach,
+} from '@jest/globals';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import buildService from '../../../src/utils/build';
+
+// The logger imports chalk, which is ESM-only and this Jest setup cannot load.
+jest.mock('../../../src/utils/logger', () => ({
+  __esModule: true,
+  default: {
+    debug: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
+    info: jest.fn(),
+    success: jest.fn(),
+    loading: jest.fn(),
+    log: jest.fn(),
+  },
+}));
 
 const THEME_FILES = [
   'layout.jinja',

@@ -1,107 +1,119 @@
-import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  afterAll,
+} from '@jest/globals';
+import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
-import AuthManager from '../../../src/core/auth';
 
-jest.mock('open');
+// AuthManager keeps the login in ~/.vitrin/config.json, a path fixed when it
+// loads. The home folder is a temporary one, so no test reads or changes the
+// developer's real login.
+jest.mock('os', () => {
+  const actual = jest.requireActual<typeof import('os')>('os');
+  const { mkdtempSync } = jest.requireActual<typeof import('fs')>('fs');
+  const { join } = jest.requireActual<typeof import('path')>('path');
+  const home = mkdtempSync(join(actual.tmpdir(), 'vitrin-auth-home-'));
+  return { ...actual, homedir: () => home };
+});
+// open and the logger's chalk are ESM-only, and getVersion uses import.meta,
+// none of which this Jest setup can load.
+jest.mock('open', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('../../../src/utils/getVersion', () => ({
+  getVersion: () => '9.9.9',
+}));
+jest.mock('../../../src/utils/logger', () => ({
+  __esModule: true,
+  default: {
+    debug: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
+    info: jest.fn(),
+    success: jest.fn(),
+    loading: jest.fn(),
+    log: jest.fn(),
+  },
+}));
+
+import { AuthManager } from '../../../src/core/auth';
+
+if (homedir() === jest.requireActual<typeof import('os')>('os').homedir()) {
+  throw new Error('auth tests must not run against the real home folder');
+}
+
+const configDir = join(homedir(), '.vitrin');
+const configPath = join(configDir, 'config.json');
+
+const writeConfig = (config: object) => {
+  mkdirSync(configDir, { recursive: true });
+  writeFileSync(configPath, JSON.stringify(config));
+};
 
 describe('AuthManager', () => {
-  const testConfigDir = join(homedir(), '.vitrin-test');
-  const testConfigPath = join(testConfigDir, 'config.json');
   let authManager: AuthManager;
 
   beforeEach(() => {
-    mkdirSync(testConfigDir, { recursive: true });
-    
-    authManager = new AuthManager();
-    authManager['configPath'] = testConfigPath;
+    rmSync(configDir, { recursive: true, force: true });
+    // A fresh manager each time: the shared one caches the token it read.
+    authManager = new (AuthManager as unknown as new () => AuthManager)();
   });
 
-  afterEach(() => {
-    rmSync(testConfigDir, { recursive: true, force: true });
-    jest.clearAllMocks();
+  afterAll(() => {
+    rmSync(homedir(), { recursive: true, force: true });
   });
 
   describe('getToken', () => {
     it('should return null when no token exists', async () => {
-      const token = await authManager.getToken();
-      expect(token).toBeNull();
+      expect(await authManager.getToken()).toBeNull();
     });
 
     it('should return token when it exists', async () => {
-      const mockToken = 'test-token-123';
-      writeFileSync(testConfigPath, JSON.stringify({ 
-        accessToken: mockToken,
-        tokenType: 'Bearer'
-      }));
+      writeConfig({ access_token: 'test-token-123' });
 
-      const token = await authManager.getToken();
-      expect(token).toBe(mockToken);
+      expect(await authManager.getToken()).toBe('test-token-123');
     });
   });
 
-  describe('saveToken', () => {
+  describe('setToken', () => {
     it('should save token to config file', async () => {
-      const tokenData = {
-        access_token: 'new-token-456',
-        token_type: 'Bearer',
-        expires_in: 3600,
-      };
+      expect(await authManager.setToken('new-token-456')).toBe(true);
 
-      await authManager.saveToken(tokenData);
-
-      const config = JSON.parse(readFileSync(testConfigPath, 'utf-8'));
-      expect(config.accessToken).toBe('new-token-456');
-      expect(config.tokenType).toBe('Bearer');
+      const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+      expect(config.access_token).toBe('new-token-456');
     });
   });
 
   describe('clearToken', () => {
     it('should remove token from config', async () => {
-      writeFileSync(testConfigPath, JSON.stringify({ 
-        accessToken: 'token-to-clear',
-        tokenType: 'Bearer'
-      }));
+      writeConfig({ access_token: 'token-to-clear' });
 
       await authManager.clearToken();
 
-      const config = JSON.parse(readFileSync(testConfigPath, 'utf-8'));
-      expect(config.accessToken).toBeUndefined();
+      expect(existsSync(configPath)).toBe(false);
+      expect(await authManager.getToken()).toBeNull();
     });
   });
 
   describe('requireAuth', () => {
-    it('should throw error when no token exists', async () => {
+    it('should throw error when no token exists and login fails', async () => {
+      // A real login opens the browser and waits for its callback.
+      jest
+        .spyOn(authManager, 'login')
+        .mockRejectedValue(new Error('no browser'));
+
       await expect(authManager.requireAuth()).rejects.toThrow(
-        'Authentication required. Run "vitrin login" first.'
+        'Authentication required. Run "vitrin login" to authenticate.'
       );
     });
 
     it('should not throw when token exists', async () => {
-      writeFileSync(testConfigPath, JSON.stringify({ 
-        accessToken: 'valid-token',
-        tokenType: 'Bearer'
-      }));
+      writeConfig({ access_token: 'valid-token' });
 
-      await expect(authManager.requireAuth()).resolves.not.toThrow();
-    });
-  });
-
-  describe('parseOAuthCallback', () => {
-    it('should extract token from valid callback URL', () => {
-      const url = 'http://localhost:4444/auth/callback?code=abc123&state=xyz';
-      const result = authManager['parseOAuthCallback'](url);
-      
-      expect(result.code).toBe('abc123');
-      expect(result.state).toBe('xyz');
-    });
-
-    it('should handle error in callback URL', () => {
-      const url = 'http://localhost:4444/auth/callback?error=access_denied';
-      const result = authManager['parseOAuthCallback'](url);
-      
-      expect(result.error).toBe('access_denied');
+      await expect(authManager.requireAuth()).resolves.toBe('valid-token');
     });
   });
 });
