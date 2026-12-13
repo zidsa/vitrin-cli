@@ -63,6 +63,8 @@ export const REVIEW_LOCK_HINT =
   'Run `vitrin status --target draft` to withdraw the review request.';
 
 const partnerDashboardUrl = (): string =>
+  // `||` like auth.ts, so an empty value means the default here as well.
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa';
 
 export const listingIncompleteHint = (): string =>

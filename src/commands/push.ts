@@ -380,8 +380,8 @@ async function pushTheme(options: PushOptions): Promise<void> {
     console.log(chalk.dim(`Version: ${versionData.version}`));
 
     const submitSteps = submitForReviewSteps(
-      versionData.id,
-      versionData.status
+      versionData.id as string,
+      versionData.status as string | undefined
     );
     if (submitSteps.length > 0) {
       console.log(chalk.yellow(`\n${DRAFT_UPLOAD_NOTICE}`));
@@ -409,7 +409,7 @@ const pushCommand = new Command('push')
   .option('--changelog-ar <text>', 'Version changelog (Arabic)')
   .option(
     '-n, --new-version',
-    'Create a new theme version instead of updating the latest one. Use when assets paths have changed and cached assets in users\' browsers would break compatibility. Omit for quick template patches and bugfixes. Either way the upload is a draft until Zid staff approve and publish it.'
+    "Create a new theme version instead of updating the latest one. Use when assets paths have changed and cached assets in users' browsers would break compatibility. Omit for quick template patches and bugfixes. Either way the upload is a draft until Zid staff approve and publish it."
   )
   .option(
     '-b, --bump <kind>',

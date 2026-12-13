@@ -114,7 +114,7 @@ export class ApiService {
       }
     }
 
-    const fieldErrors = fieldErrorLines(data);
+    const fieldErrors = fieldErrorLines(data as Record<string, unknown>);
     if (fieldErrors.length > 0) {
       return fieldErrors.join('\n');
     }
@@ -274,7 +274,7 @@ export class ApiService {
               : '';
             throw new ApiError(
               `Access denied: ${errorDetail}${hint}`,
-              status,
+              status as number,
               error.response?.data
             );
           } else {
@@ -298,7 +298,11 @@ export class ApiService {
         if (status >= 400) {
           const errorDetail = this.extractErrorMessage(error.response?.data);
           if (errorDetail) {
-            throw new ApiError(errorDetail, status, error.response?.data);
+            throw new ApiError(
+              errorDetail,
+              status as number,
+              error.response?.data
+            );
           }
         }
 
