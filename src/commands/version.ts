@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { readFileSync } from 'fs';
-import { join } from 'path';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 import logger from '../utils/logger.js';
 
 const versionCommand = new Command('version')
@@ -8,7 +9,12 @@ const versionCommand = new Command('version')
   .option('--json', 'Output as JSON')
   .action(options => {
     try {
-      const packagePath = join(__dirname, '../package.json');
+      // An ES module has no __dirname. package.json is two folders up from
+      // dist/commands (and src/commands).
+      const packagePath = join(
+        dirname(fileURLToPath(import.meta.url)),
+        '../../package.json'
+      );
       const packageJson = JSON.parse(readFileSync(packagePath, 'utf8'));
 
       const versionInfo = {

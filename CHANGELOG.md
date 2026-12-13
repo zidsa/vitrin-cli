@@ -44,6 +44,8 @@ partner update. Release together with the backend change that turns review on.
   description or images.
 - A push, preview or activation refused because a version is waiting for review
   tells you to withdraw it with `vitrin status --target draft`.
+- `vitrin version` prints the version information instead of failing with
+  `__dirname is not defined`.
 - `tests/setup.ts` and `jest.config.js` load under Jest's CommonJS transform
   (no `import.meta`; `.js` import suffixes in `src/` resolve).
 

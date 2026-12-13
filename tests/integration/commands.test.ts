@@ -1,5 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { execFileSync } from 'child_process';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import { TEST_DIR } from '../setup';
 
@@ -31,6 +32,22 @@ describe('CLI Commands Integration', () => {
   describe('vitrin --version', () => {
     it('should display version number', () => {
       expect(vitrin(['--version'])).toMatch(/\d+\.\d+\.\d+/);
+    });
+  });
+
+  describe('vitrin version', () => {
+    const pkg = JSON.parse(
+      readFileSync(join(__dirname, '../../package.json'), 'utf-8')
+    ) as { name: string; version: string };
+
+    it('should print the package name and version', () => {
+      expect(vitrin(['version'])).toContain(`${pkg.name} v${pkg.version}`);
+    });
+
+    it('should print the version as JSON with --json', () => {
+      expect(vitrin(['version', '--json'])).toContain(
+        `"version": "${pkg.version}"`
+      );
     });
   });
 
