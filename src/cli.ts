@@ -160,7 +160,7 @@ program.on('command:*', operands => {
 
 async function main(): Promise<void> {
   try {
-    void checkForUpdates();
+    checkForUpdates();
 
     const isLoginCommand = process.argv.includes('login');
     const isLogoutCommand = process.argv.includes('logout');

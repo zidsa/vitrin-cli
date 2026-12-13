@@ -171,7 +171,7 @@ export class ApiService {
         }
         return config;
       },
-      error => Promise.reject(error)
+      error => Promise.reject(error as Error)
     );
 
     this.client.interceptors.response.use(
@@ -307,7 +307,7 @@ export class ApiService {
           }
         }
 
-        return Promise.reject(error);
+        return Promise.reject(error as Error);
       }
     );
   }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-export async function checkForUpdates(): Promise<void> {
+export function checkForUpdates(): void {
   try {
     const packagePath = join(__dirname, '../../package.json');
     const currentVersion = JSON.parse(

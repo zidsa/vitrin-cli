@@ -99,7 +99,7 @@ export class BuildService {
         dot: false,
       });
 
-      archive.finalize();
+      archive.finalize().catch(reject);
     });
   }
 
@@ -131,7 +131,7 @@ export class BuildService {
         ],
       });
 
-      archive.finalize();
+      archive.finalize().catch(reject);
     });
 
     return packagePath;

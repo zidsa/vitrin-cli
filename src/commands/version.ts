@@ -6,7 +6,7 @@ import logger from '../utils/logger.js';
 const versionCommand = new Command('version')
   .description('Show version information')
   .option('--json', 'Output as JSON')
-  .action(async options => {
+  .action(options => {
     try {
       const packagePath = join(__dirname, '../package.json');
       const packageJson = JSON.parse(readFileSync(packagePath, 'utf8'));
