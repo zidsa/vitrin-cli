@@ -46,6 +46,8 @@ partner update. Release together with the backend change that turns review on.
   tells you to withdraw it with `vitrin status --target draft`.
 - `vitrin version` prints the version information instead of failing with
   `__dirname is not defined`.
+- `vitrin build --compression 0` stores files uncompressed instead of
+  compressing them at level 9.
 - `tests/setup.ts` and `jest.config.js` load under Jest's CommonJS transform
   (no `import.meta`; `.js` import suffixes in `src/` resolve).
 

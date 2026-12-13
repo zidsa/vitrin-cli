@@ -6,7 +6,7 @@ import {
   beforeEach,
   afterEach,
 } from '@jest/globals';
-import { mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
+import { mkdirSync, writeFileSync, rmSync, existsSync, statSync } from 'fs';
 import { join } from 'path';
 import buildService from '../../../src/utils/build';
 import { REQUIRED_THEME_FILES } from '../../../src/utils/themeValidation';
@@ -77,6 +77,37 @@ describe('BuildService', () => {
       expect(existsSync(zipPath)).toBe(true);
 
       rmSync(zipPath);
+    });
+  });
+
+  describe('compression', () => {
+    const content = 'a'.repeat(100_000);
+
+    const zipSize = async (compression?: number) => {
+      writeFileSync(join(TEST_THEME_DIR, 'assets', 'big.txt'), content);
+      const zipPath = await buildService.zipTheme(
+        'test-theme',
+        TEST_THEME_DIR,
+        {
+          compression,
+        }
+      );
+      const { size } = statSync(zipPath);
+      rmSync(zipPath);
+      rmSync(join(TEST_THEME_DIR, 'assets', 'big.txt'));
+      return size;
+    };
+
+    it('should store files uncompressed at level 0', async () => {
+      expect(await zipSize(0)).toBeGreaterThan(content.length);
+    });
+
+    it('should compress at level 9 by default', async () => {
+      expect(await zipSize()).toBeLessThan(content.length / 10);
+    });
+
+    it('should fall back to level 9 when the level is not a number', async () => {
+      expect(await zipSize(NaN)).toBeLessThan(content.length / 10);
     });
   });
 

@@ -54,12 +54,14 @@ export class BuildService {
 
     await fs.mkdir(dirname(outputPath), { recursive: true });
 
+    // 0 stores files uncompressed. A --compression that is not a number
+    // parses to NaN and falls back to 9.
+    const level = options.compression ?? 9;
+
     return new Promise((resolve, reject) => {
       const output = createWriteStream(outputPath);
       const archive = archiver('zip', {
-        // `||` also turns NaN, from a --compression that is not a number, into 9.
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-        zlib: { level: options.compression || 9 },
+        zlib: { level: Number.isNaN(level) ? 9 : level },
       });
 
       output.on('close', () => {
