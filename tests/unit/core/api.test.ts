@@ -3,7 +3,46 @@ import axios from 'axios';
 import { ApiService } from '../../../src/core/api';
 import { mockApiResponse, createMockTheme, createMockVersion } from '../../setup';
 
-jest.mock('axios');
+// auth and the logger import ESM-only packages (open, chalk), and getVersion
+// uses import.meta, none of which this Jest setup can load.
+jest.mock('../../../src/utils/getVersion', () => ({
+  getVersion: () => '9.9.9',
+}));
+jest.mock('../../../src/core/auth', () => ({
+  __esModule: true,
+  default: {
+    getToken: jest.fn(),
+    validateToken: jest.fn(),
+    clearToken: jest.fn(),
+    login: jest.fn(),
+  },
+}));
+jest.mock('../../../src/utils/logger', () => ({
+  __esModule: true,
+  default: {
+    debug: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
+    info: jest.fn(),
+    success: jest.fn(),
+    loading: jest.fn(),
+    log: jest.fn(),
+  },
+}));
+
+// api.ts builds its singleton at import, so create() needs a client by default.
+jest.mock('axios', () => ({
+  __esModule: true,
+  default: {
+    create: jest.fn(() => ({
+      interceptors: {
+        request: { use: jest.fn() },
+        response: { use: jest.fn() },
+      },
+      defaults: { headers: {} },
+    })),
+  },
+}));
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 describe('ApiService', () => {
@@ -34,24 +73,31 @@ describe('ApiService', () => {
     jest.clearAllMocks();
   });
 
-  describe('constructor', () => {
-    it('should use default URL when no environment variable is set', () => {
-      expect(mockedAxios.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          baseURL: 'https://api.zid.sa',
-        })
-      );
+  // The base URL is set on every request, so a saved VITRIN_API_URL applies
+  // without rebuilding the client.
+  describe('base URL', () => {
+    const savedApiUrl = process.env.VITRIN_API_URL;
+
+    afterEach(() => {
+      if (savedApiUrl === undefined) delete process.env.VITRIN_API_URL;
+      else process.env.VITRIN_API_URL = savedApiUrl;
     });
 
-    it('should use environment variable when set', () => {
-      process.env.VITRIN_API_URL = 'https://custom-api.zid.sa';
-      new ApiService();
-      expect(mockedAxios.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          baseURL: 'https://custom-api.zid.sa',
-        })
-      );
+    const baseURLOfNextRequest = async () => {
+      const [onRequest] =
+        mockAxiosInstance.interceptors.request.use.mock.calls[0];
+      const config = await onRequest({ url: '/v2/themes/', headers: {} });
+      return config.baseURL;
+    };
+
+    it('should use the Zid API when no environment variable is set', async () => {
       delete process.env.VITRIN_API_URL;
+      expect(await baseURLOfNextRequest()).toBe('https://api.zid.sa');
+    });
+
+    it('should use VITRIN_API_URL when set', async () => {
+      process.env.VITRIN_API_URL = 'https://custom-api.zid.sa';
+      expect(await baseURLOfNextRequest()).toBe('https://custom-api.zid.sa');
     });
   });
 
@@ -66,7 +112,9 @@ describe('ApiService', () => {
 
       const result = await apiService.getThemes();
       
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/v2/themes/');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/v2/themes/', {
+        params: undefined,
+      });
       expect(result).toEqual(mockThemes);
     });
 

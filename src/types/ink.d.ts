@@ -1,3 +1,4 @@
+/* eslint-disable no-duplicate-imports -- each `declare module` block needs its own import */
 declare module 'ink-big-text' {
   import { FC } from 'react';
   interface BigTextProps {

@@ -13,6 +13,7 @@ import {
   removeDiscouragedTemplates,
 } from '../utils/themeValidation.js';
 import { ThemeManager } from '../core/theme.js';
+import type { Theme, ThemeType, ThemeUploadResponse } from '../types/index.js';
 
 const previewCommand = new Command('preview')
   .description('Preview theme on a dev store')
@@ -36,7 +37,8 @@ const previewCommand = new Command('preview')
       const themeManager = new ThemeManager(themePath);
       const themeConfig = await themeManager.getConfig();
       const themeType = options.themeId
-        ? (await apiService.getTheme(options.themeId)).type
+        ? ((await apiService.getTheme(options.themeId as string))
+            .type as ThemeType)
         : themeConfig.type;
 
       if (!storeId && themeConfig?.defaultStore) {
@@ -51,7 +53,8 @@ const previewCommand = new Command('preview')
       }
 
       const resolvedPath = resolve(themePath);
-      const themeName = options.name || basename(resolvedPath);
+      const themeName =
+        (options.name as string | undefined) || basename(resolvedPath);
       const themeSlug =
         options.slug || themeName.toLowerCase().replace(/\s+/g, '-');
 
@@ -145,7 +148,7 @@ const previewCommand = new Command('preview')
         }
       }
 
-      let themeId = options.themeId;
+      let themeId = options.themeId as string | undefined;
 
       if (!themeId) {
         if (themeConfig?.id && !options.newTheme) {
@@ -162,7 +165,7 @@ const previewCommand = new Command('preview')
             slug: themeSlug,
             type: themeType,
           };
-          const theme = await apiService.createTheme(createData);
+          const theme = (await apiService.createTheme(createData)) as Theme;
           themeId = theme.id;
           await themeManager.updateThemeId(themeId, theme.slug);
           logger.success(`✅ Theme created: ${themeId}`);
@@ -172,7 +175,7 @@ const previewCommand = new Command('preview')
       }
 
       logger.loading('Creating version...');
-      let versionData;
+      let versionData: ThemeUploadResponse;
       try {
         const versionInfo = {
           version: options.version,
@@ -222,11 +225,11 @@ const previewCommand = new Command('preview')
 
       logger.loading('Installing on store...');
       try {
-        const installation = await apiService.installTheme(
+        const installation = (await apiService.installTheme(
           storeId,
           themeId,
           versionData.theme_version.id
-        );
+        )) as { id: string };
 
         const draftedSettings = await buildService.getDraftedSettings(
           themePath,
@@ -253,7 +256,10 @@ const previewCommand = new Command('preview')
                   storeId,
                   installation.id
                 )
-              : await apiService.getPreviewUrl(storeId, installation.id || null);
+              : await apiService.getPreviewUrl(
+                  storeId,
+                  installation.id || null
+                );
           const previewUrl = previewResponse.url.startsWith('http')
             ? previewResponse.url
             : `https://${previewResponse.url}`;

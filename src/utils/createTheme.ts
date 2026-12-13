@@ -45,7 +45,7 @@ export async function createThemeFromTemplate(
   options: CreateThemeOptions
 ): Promise<string> {
   const { themeName, targetDir, skipGit, type, onProgress } = options;
-  const log = onProgress || ((msg: string) => logger.info(msg));
+  const log = onProgress ?? ((msg: string) => logger.info(msg));
   if (type === 'product_landing_page') {
     throw new Error(
       'There is no starter template for product landing pages yet. ' +
@@ -74,10 +74,10 @@ export async function createThemeFromTemplate(
 
     if (result.error || result.status !== 0) {
       throw (
-        result.error || new Error(result.stderr?.toString() || 'Clone failed')
+        result.error ?? new Error(result.stderr?.toString() || 'Clone failed')
       );
     }
-  } catch (cloneError) {
+  } catch {
     throw new Error(
       'Failed to clone template. Please check your internet connection and ensure git is installed.'
     );
@@ -86,7 +86,9 @@ export async function createThemeFromTemplate(
   try {
     const gitDir = join(resolvedPath, '.git');
     await fs.rm(gitDir, { recursive: true, force: true });
-  } catch {}
+  } catch {
+    // Best effort: if it stays, the theme keeps the template's git history.
+  }
 
   const packageJsonPath = join(resolvedPath, 'package.json');
   const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf-8'));
@@ -162,7 +164,7 @@ vitrin push
       });
 
       if (gitInitResult.error || gitInitResult.status !== 0) {
-        throw gitInitResult.error || new Error('Git init failed');
+        throw gitInitResult.error ?? new Error('Git init failed');
       }
 
       const gitignoreContent = `node_modules/
@@ -186,7 +188,7 @@ npm-debug.log*
       await fs.writeFile(join(resolvedPath, '.gitignore'), gitignoreContent);
 
       log('Git repository initialized');
-    } catch (error) {
+    } catch {
       log(
         'Failed to initialize git repository. You can do this manually later.'
       );
@@ -200,7 +202,7 @@ export async function registerExistingTheme(
   options: RegisterExistingOptions
 ): Promise<string> {
   const { themeName, existingPath, type, onProgress } = options;
-  const log = onProgress || ((msg: string) => logger.info(msg));
+  const log = onProgress ?? ((msg: string) => logger.info(msg));
 
   const resolvedPath = resolve(process.cwd(), existingPath);
 
@@ -237,6 +239,8 @@ export async function registerExistingTheme(
     createdAt: existing.createdAt || new Date().toISOString(),
   });
 
-  log(`Registered ${(type || existing.type) === 'product_landing_page' ? 'product landing page' : 'theme'} at ${resolvedPath}`);
+  log(
+    `Registered ${(type || existing.type) === 'product_landing_page' ? 'product landing page' : 'theme'} at ${resolvedPath}`
+  );
   return resolvedPath;
 }

@@ -6,8 +6,13 @@ export default {
     '**/__tests__/**/*.ts',
     '**/?(*.)+(spec|test).ts'
   ],
+  // gettext-parser ships only ES modules, so it is compiled to CommonJS like
+  // the sources; every other package is loaded as it is.
+  transformIgnorePatterns: [
+    '/node_modules/(?!\\.pnpm/gettext-parser@|gettext-parser/)'
+  ],
   transform: {
-    '^.+\\.ts$': ['ts-jest', {
+    '^.+\\.[tj]s$': ['ts-jest', {
       tsconfig: {
         allowJs: true,
         esModuleInterop: true,
@@ -24,7 +29,8 @@ export default {
     }]
   },
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1'
+    '^@/(.*)$': '<rootDir>/src/$1',
+    '^(\\.{1,2}/.*)\\.js$': '$1'
   },
   collectCoverageFrom: [
     'src/**/*.ts',

@@ -5,6 +5,64 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-11
+
+Theme versions now go through review: Zid staff approve and publish every
+partner update. Release together with the backend change that turns review on,
+and only once the new partners dashboard serves `/cli/authorized`.
+
+### Changed
+- `vitrin login` (CLI + TUI) signs in through the new partners dashboard,
+  `https://partners.zid.sa/cli/authorized`, instead of the old
+  `partner.zid.sa`, which is being retired. The incomplete-listing hint and
+  the TUI settings point there too.
+- `push` (CLI + TUI) says the upload is a draft that stores won't see until it
+  is submitted and Zid staff approve and publish it, and prints the
+  `vitrin status -v <version-id> --target pending_review` command that submits
+  it (for a rejected version, the move back to draft first). The help text and the TUI
+  strategy step no longer say a default push ships in place.
+- `vitrin status` no longer offers `published`: only Zid staff publish. Partners
+  can withdraw a version that is in review (`in_review → draft`) as well as one
+  pending review. The help text lists the listing a submission needs.
+- `vitrin status` shows a version's last rejection: Zid staff's message and
+  each failed area with its comment, until the version is next approved.
+- `vitrin update --publish` is ignored with a warning and hidden from help; the
+  command prints the version's status (a reused version can be rejected, or
+  published when a Zid theme is replaced in place) and, unless it is already
+  live, how to submit it for review.
+- TUI *Versions & Changelogs* offers `[E] Edit changelog` only on draft and
+  rejected versions, the ones the API lets you edit.
+- TUI *Manage Themes* says a saved name or description is reviewed with the
+  next version and goes live when it is published, instead of "updated
+  successfully".
+- API requests send the CLI's own version in the User-Agent
+  (`vitrin-cli/1.5.0`) instead of a fixed `vitrin-cli/1.0.0`, so the API can
+  tell which version a partner runs.
+
+### Fixed
+- A command's own `-v, --version` option (`status -v <id>`, `push -v 1.2.0`,
+  `download`, `preview`, `update`) reaches the command instead of printing the
+  CLI version. `vitrin -v` and `vitrin --version` still print it.
+- A 400 response shows every field and message, e.g.
+  `short_description.en: This field is required.`, instead of only the first
+  message without its field.
+- Submitting a version whose listing is incomplete lists each missing field
+  and points to the partners dashboard, since the CLI cannot set the short
+  description or images.
+- A push, preview or activation refused because a version is waiting for review
+  tells you to withdraw it with `vitrin status --target draft`.
+- `vitrin version` prints the version information instead of failing with
+  `__dirname is not defined`.
+- `vitrin build --compression 0` stores files uncompressed instead of
+  compressing them at level 9.
+- The "Update available" notice goes to stderr and appears only when the
+  published version is newer, so it no longer breaks `vitrin version --json`
+  or offers an older version as an update.
+- An error prints its message without a stack trace, which `--debug` still
+  adds, and a failed push reports its error once instead of three times.
+- `tests/setup.ts` and `jest.config.js` load under Jest's CommonJS transform
+  (no `import.meta`; `.js` import suffixes in `src/` resolve).
+
 ## [1.4.0] - 2026-09-24
 
 ### Added

@@ -22,7 +22,7 @@ const loginCommand = new Command('login')
         await auth.clearToken();
       }
 
-      const port = parseInt(options.port);
+      const port = parseInt(options.port as string);
       if (isNaN(port) || port < 1 || port > 65535) {
         logger.error('Invalid port number. Must be between 1 and 65535.');
         process.exit(1);

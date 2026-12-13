@@ -1,6 +1,6 @@
 {
   "name": "@zidsa/vitrin-cli",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "CLI for Zid theme development",
   "type": "module",
   "main": "dist/cli.js",
@@ -18,8 +18,8 @@
     "test:coverage": "jest --coverage",
     "test:unit": "jest tests/unit",
     "test:integration": "jest tests/integration",
-    "lint": "eslint src --ext .ts,.js",
-    "lint:fix": "eslint src --ext .ts,.js --fix",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
     "format": "prettier --write src/**/*.ts",
     "format:check": "prettier --check src/**/*.ts",
     "clean": "rm -rf dist coverage",

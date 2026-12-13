@@ -60,7 +60,7 @@ export class ThemeManager {
       const data = await fs.readFile(this.configPath, 'utf8');
       this.config = JSON.parse(data);
       return this.config;
-    } catch (error) {
+    } catch {
       logger.debug('No theme configuration found, starting fresh');
       return this.config;
     }
@@ -89,7 +89,7 @@ export class ThemeManager {
       path: config.path || this.config.path || this.themeRoot,
       createdAt: this.config.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      pushHistory: this.config.pushHistory || [],
+      pushHistory: this.config.pushHistory ?? [],
     };
     await this.save();
     await ThemeManager.saveGlobalTheme(this.themeRoot, this.config);
@@ -97,9 +97,7 @@ export class ThemeManager {
 
   async recordPush(record: PushRecord): Promise<void> {
     await this.load();
-    if (!this.config.pushHistory) {
-      this.config.pushHistory = [];
-    }
+    this.config.pushHistory ??= [];
     this.config.pushHistory.push(record);
     this.config.updatedAt = new Date().toISOString();
 
@@ -179,6 +177,7 @@ export class ThemeManager {
           }
         }
       } catch {
+        // No readable theme config here: keep walking up.
       }
       const parent = dirname(dir);
       if (parent === dir) {

@@ -21,7 +21,13 @@ class Logger {
         winston.format.printf(({ timestamp, level, message, stack }) => {
           const colorizedLevel = this.colorizeLevel(level);
           const time = new Date(timestamp as string).toLocaleTimeString();
-          return `[${time}] ${colorizedLevel}: ${message}${stack ? `\n${stack}` : ''}`;
+          // The error's message is already in `message`; its stack only
+          // helps when debugging, not when the API refuses a request.
+          const trace =
+            typeof stack === 'string' && this.logger.level === 'debug'
+              ? `\n${stack}`
+              : '';
+          return `[${time}] ${colorizedLevel}: ${String(message)}${trace}`;
         })
       );
     }

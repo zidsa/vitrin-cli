@@ -6,6 +6,7 @@ import Spinner from 'ink-spinner';
 import { Divider } from '../components/Divider.js';
 import api from '../../core/api.js';
 import {
+  CHANGELOG_EDITABLE_STATUSES,
   STATUS_LABELS,
   getPartnerAllowedTransitions,
   type ThemeVersionStatus,
@@ -108,6 +109,8 @@ export const VersionsView: React.FC<VersionsViewProps> = ({
   };
 
   const selected = versions[selectedIndex];
+  const canEditChangelog =
+    !!selected && CHANGELOG_EDITABLE_STATUSES.includes(selected.status);
 
   useInput((input, key) => {
     if (mode === 'loading' || mode === 'saving') return;
@@ -168,7 +171,7 @@ export const VersionsView: React.FC<VersionsViewProps> = ({
   });
 
   const beginEditChangelog = () => {
-    if (!selected) return;
+    if (!selected || !canEditChangelog) return;
     const { en, ar } = readChangelog(selected.changelog);
     setEditEn(en);
     setEditAr(ar);
@@ -319,7 +322,7 @@ export const VersionsView: React.FC<VersionsViewProps> = ({
         <Box marginTop={1}>
           <Text dimColor>[↑↓] Navigate • </Text>
           <Text color="cyan">[Enter] Detail • </Text>
-          <Text color="green">[E] Edit changelog • </Text>
+          {canEditChangelog && <Text color="green">[E] Edit changelog • </Text>}
           <Text color="yellow">[S] Change status • </Text>
           <Text dimColor>[R] Refresh • [Esc] Back</Text>
         </Box>
@@ -366,9 +369,17 @@ export const VersionsView: React.FC<VersionsViewProps> = ({
           </Box>
         )}
 
+        {!canEditChangelog && (
+          <Box marginTop={1}>
+            <Text dimColor>
+              The changelog can be edited on draft and rejected versions only.
+            </Text>
+          </Box>
+        )}
+
         <Divider />
         <Box marginTop={1}>
-          <Text color="green">[E] Edit changelog • </Text>
+          {canEditChangelog && <Text color="green">[E] Edit changelog • </Text>}
           <Text color="yellow">[S] Change status • </Text>
           <Text dimColor>[Enter/Esc] Back to list</Text>
         </Box>

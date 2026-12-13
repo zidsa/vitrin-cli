@@ -31,7 +31,9 @@ const printPreset = (preset: any): void => {
   logger.info(`  Type: ${preset.type}`);
   if (preset.name) {
     const name =
-      typeof preset.name === 'object' ? preset.name.en || preset.name : preset.name;
+      typeof preset.name === 'object'
+        ? preset.name.en || preset.name
+        : preset.name;
     logger.info(`  Name: ${name}`);
   }
   if (Array.isArray(preset.images) && preset.images.length > 0) {
@@ -42,7 +44,7 @@ const printPreset = (preset: any): void => {
   }
   if (preset.created_at) {
     logger.info(
-      `  Created: ${new Date(preset.created_at).toLocaleString()}\n`
+      `  Created: ${new Date(preset.created_at as string).toLocaleString()}\n`
     );
   }
 };
@@ -56,37 +58,35 @@ presetsCommand
   .description('List all presets for a theme')
   .option('-T, --type <type>', 'Filter by preset type')
   .option('--json', 'Output as JSON')
-  .action(
-    async (options: { type?: string; json?: boolean }) => {
-      try {
-        await auth.requireAuth();
-        const themeId = await resolveThemeId(presetsCommand.opts());
+  .action(async (options: { type?: string; json?: boolean }) => {
+    try {
+      await auth.requireAuth();
+      const themeId = await resolveThemeId(presetsCommand.opts());
 
-        logger.loading('Fetching presets...');
-        const data = await api.listPresets(themeId, {
-          page_size: 100,
-          ...(options.type ? { type: options.type } : {}),
-        });
+      logger.loading('Fetching presets...');
+      const data = await api.listPresets(themeId, {
+        page_size: 100,
+        ...(options.type ? { type: options.type } : {}),
+      });
 
-        if (options.json) {
-          console.log(JSON.stringify(data, null, 2));
-          return;
-        }
-
-        const results = data?.results ?? data ?? [];
-        if (results.length === 0) {
-          logger.info('No presets found.');
-          return;
-        }
-
-        logger.success(`\n🎨 Found ${results.length} preset(s):\n`);
-        results.forEach(printPreset);
-      } catch (error) {
-        logger.error('Failed to list presets:', error as Error);
-        process.exit(1);
+      if (options.json) {
+        console.log(JSON.stringify(data, null, 2));
+        return;
       }
+
+      const results = data?.results ?? data ?? [];
+      if (results.length === 0) {
+        logger.info('No presets found.');
+        return;
+      }
+
+      logger.success(`\n🎨 Found ${results.length} preset(s):\n`);
+      results.forEach(printPreset);
+    } catch (error) {
+      logger.error('Failed to list presets:', error as Error);
+      process.exit(1);
     }
-  );
+  });
 
 presetsCommand
   .command('show')
@@ -132,7 +132,10 @@ presetsCommand
       }
 
       logger.loading('Creating preset...');
-      const created = await api.createPreset(themeId, body);
+      const created = await api.createPreset(
+        themeId,
+        body as Parameters<typeof api.createPreset>[1]
+      );
       logger.success(`✅ Created preset ${created.id} (${created.type})`);
     } catch (error) {
       logger.error('Failed to create preset:', error as Error);
@@ -152,7 +155,11 @@ presetsCommand
 
       const body = await readJsonFile(file);
       logger.loading('Updating preset...');
-      const updated = await api.updatePreset(themeId, presetId, body);
+      const updated = await api.updatePreset(
+        themeId,
+        presetId,
+        body as Parameters<typeof api.updatePreset>[2]
+      );
       logger.success(`✅ Updated preset ${updated.id}`);
     } catch (error) {
       logger.error('Failed to update preset:', error as Error);

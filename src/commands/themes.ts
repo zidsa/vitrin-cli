@@ -38,7 +38,7 @@ const themesCommand = new Command('themes')
               logger.info(`  Description: ${theme.description.en}`);
             }
             logger.info(
-              `  Created: ${new Date(theme.created_at).toLocaleString()}\n`
+              `  Created: ${new Date(theme.created_at as string).toLocaleString()}\n`
             );
           });
         } catch (error) {

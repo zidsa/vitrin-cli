@@ -5,6 +5,8 @@ import express from 'express';
 import cors from 'cors';
 import open from 'open';
 import logger from '../utils/logger.js';
+import { getVersion } from '../utils/getVersion.js';
+import { partnerDashboardUrl } from './partnerDashboard.js';
 
 const CONFIG_DIR = join(homedir(), '.vitrin');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -45,7 +47,7 @@ export class AuthManager {
         logger.debug(`Token loaded from ${CONFIG_FILE}`);
         return this.cachedToken;
       }
-    } catch (error) {
+    } catch {
       logger.debug(`No existing token found at ${CONFIG_FILE}`);
     }
 
@@ -72,7 +74,7 @@ export class AuthManager {
     try {
       await fs.unlink(CONFIG_FILE);
       this.cachedToken = null;
-    } catch (error) {
+    } catch {
       logger.debug('No config file to clear');
     }
   }
@@ -81,9 +83,7 @@ export class AuthManager {
     return new Promise((resolve, reject) => {
       logger.info('Starting authentication process...');
 
-      const partnerBaseUrl =
-        process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa';
-      const authUrl = `${partnerBaseUrl}/cli/authorized`;
+      const authUrl = `${partnerDashboardUrl()}/cli/authorized`;
       logger.info('Opening Zid Partner Dashboard in your default browser...');
 
       open(authUrl).catch(() => {
@@ -251,7 +251,7 @@ export class AuthManager {
         headers: {
           'x-partner-token': token,
           'Content-Type': 'application/json',
-          'User-Agent': 'vitrin-cli/1.0.0',
+          'User-Agent': `vitrin-cli/${getVersion()}`,
           'accept-language': 'en',
         },
         timeout: 5000,

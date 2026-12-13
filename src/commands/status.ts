@@ -11,6 +11,8 @@ import {
   THEME_VERSION_STATUSES,
   getPartnerAllowedTransitions,
   isThemeVersionStatus,
+  rejectionLines,
+  type ThemeVersionRejection,
   type ThemeVersionStatus,
 } from '../core/themeStatus.js';
 
@@ -34,23 +36,37 @@ async function resolveThemeId(options: StatusOptions): Promise<string> {
   );
 }
 
+interface ResolvedVersion {
+  id: string;
+  status: ThemeVersionStatus;
+  version: string;
+  rejection: ThemeVersionRejection | null;
+}
+
 async function resolveVersion(
   themeId: string,
   options: StatusOptions
-): Promise<{ id: string; status: ThemeVersionStatus; version: string }> {
-  if (options.version) {
-    const v = await api.getThemeVersion(themeId, options.version);
-    return { id: v.id, status: v.status, version: v.version };
+): Promise<ResolvedVersion> {
+  let versionId = options.version;
+  if (!versionId) {
+    const list = await api.listThemeVersions(themeId, { page_size: 1 });
+    const latest = list?.results?.[0];
+    if (!latest) {
+      throw new Error(
+        `Theme ${themeId} has no versions yet. Push a version first.`
+      );
+    }
+    versionId = latest.id as string;
   }
 
-  const list = await api.listThemeVersions(themeId, { page_size: 1 });
-  const latest = list?.results?.[0];
-  if (!latest) {
-    throw new Error(
-      `Theme ${themeId} has no versions yet. Push a version first.`
-    );
-  }
-  return { id: latest.id, status: latest.status, version: latest.version };
+  // Only the single version carries its last rejection, not the list.
+  const v = (await api.getThemeVersion(themeId, versionId)) as ResolvedVersion;
+  return {
+    id: v.id,
+    status: v.status,
+    version: v.version,
+    rejection: v.rejection ?? null,
+  };
 }
 
 async function pickTargetStatus(
@@ -121,6 +137,9 @@ const statusCommand = new Command('status')
       logger.info(
         `Current status: ${chalk.bold(STATUS_LABELS[version.status])} (${version.status})`
       );
+      for (const line of rejectionLines(version.rejection)) {
+        logger.warn(line);
+      }
 
       if (info.partnerBlocked) {
         logger.warn(info.reason ?? 'No transitions allowed.');
@@ -181,23 +200,28 @@ Statuses:
   draft, pending_review, in_review, approved, rejected,
   published, deprecated, archived
 
-Partner-allowed transitions (admin-only ones are filtered out):
+Partner-allowed transitions (Zid staff make the others):
   draft           → pending_review, archived
-  pending_review  → draft
-  approved        → published, archived
+  pending_review  → draft        (withdraw the review request)
+  in_review       → draft        (withdraw the review request)
+  approved        → archived
   rejected        → draft, archived
   published       → deprecated
   archived        → draft
 
-Partners cannot change status when the version is in_review or deprecated.
-The CLI shows the allowed targets for the current state and validates the
-transition before calling the API.
+Zid staff review, approve and publish versions. Partners cannot change the
+status of a deprecated version. The CLI shows the allowed targets for the
+current state and validates the transition before calling the API.
+
+Before you submit, complete the theme listing on the partners dashboard: name,
+short description and description in Arabic and English, a cover image, at
+least one gallery image and a support email.
 
 Examples:
   $ vitrin status                              # interactive: shows current + allowed
   $ vitrin status --target pending_review      # submit latest draft for review
+  $ vitrin status --target draft               # withdraw the review request
   $ vitrin status -v <version-id> -s archived  # archive a specific version
-  $ vitrin status --target published --yes     # promote (when allowed) without prompt
 `
 );
 

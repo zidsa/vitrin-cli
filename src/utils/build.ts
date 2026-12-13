@@ -54,10 +54,14 @@ export class BuildService {
 
     await fs.mkdir(dirname(outputPath), { recursive: true });
 
+    // 0 stores files uncompressed. A --compression that is not a number
+    // parses to NaN and falls back to 9.
+    const level = options.compression ?? 9;
+
     return new Promise((resolve, reject) => {
       const output = createWriteStream(outputPath);
       const archive = archiver('zip', {
-        zlib: { level: options.compression || 9 },
+        zlib: { level: Number.isNaN(level) ? 9 : level },
       });
 
       output.on('close', () => {
@@ -89,7 +93,7 @@ export class BuildService {
         ...AGENT_FILE_EXCLUDES,
       ];
 
-      const excludes = [...defaultExcludes, ...(options.exclude || [])];
+      const excludes = [...defaultExcludes, ...(options.exclude ?? [])];
 
       archive.glob('**/*', {
         cwd: resolvedPath,
@@ -97,7 +101,7 @@ export class BuildService {
         dot: false,
       });
 
-      archive.finalize();
+      archive.finalize().catch(reject);
     });
   }
 
@@ -129,7 +133,7 @@ export class BuildService {
         ],
       });
 
-      archive.finalize();
+      archive.finalize().catch(reject);
     });
 
     return packagePath;
@@ -167,7 +171,10 @@ export class BuildService {
       child.on('error', err => rejectP(err));
       child.on('close', code => {
         if (code === 0) resolveP();
-        else rejectP(new Error(`${cmd} ${args.join(' ')} exited with code ${code}`));
+        else
+          rejectP(
+            new Error(`${cmd} ${args.join(' ')} exited with code ${code}`)
+          );
       });
     });
   }
@@ -186,7 +193,7 @@ export class BuildService {
     let pkg: any;
     try {
       pkg = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-    } catch (err) {
+    } catch {
       return { ran: false, reason: 'invalid package.json' };
     }
 
@@ -200,13 +207,23 @@ export class BuildService {
 
     if (!existsSync(nodeModulesPath)) {
       onProgress?.(`Installing dependencies with ${installer}...`);
-      await this.runChildProcess(installer, ['install'], resolvedPath, onProgress);
+      await this.runChildProcess(
+        installer,
+        ['install'],
+        resolvedPath,
+        onProgress
+      );
     } else {
       onProgress?.('Dependencies already installed');
     }
 
     onProgress?.(`Running "${installer} run build"...`);
-    await this.runChildProcess(installer, ['run', 'build'], resolvedPath, onProgress);
+    await this.runChildProcess(
+      installer,
+      ['run', 'build'],
+      resolvedPath,
+      onProgress
+    );
     onProgress?.('Asset build complete');
 
     return { ran: true, installer, buildScript };
@@ -243,7 +260,7 @@ export class BuildService {
         }
       }
     } catch (error) {
-      logger.debug(`Error cleaning .DS_Store files: ${error}`);
+      logger.debug(`Error cleaning .DS_Store files: ${String(error)}`);
     }
   }
 
@@ -254,7 +271,7 @@ export class BuildService {
     try {
       const themeJsonContent = await fs.readFile(themeJsonPath, 'utf8');
       return JSON.parse(themeJsonContent);
-    } catch (error) {
+    } catch {
       logger.warn('No theme.json found or invalid JSON');
       return {
         name: basename(resolvedPath),
@@ -269,7 +286,9 @@ export class BuildService {
       await fs.unlink(zipPath);
       logger.debug(`Cleaned up temporary zip file: ${zipPath}`);
     } catch (error) {
-      logger.debug(`Failed to clean up zip file: ${zipPath} - ${error}`);
+      logger.debug(
+        `Failed to clean up zip file: ${zipPath} - ${String(error)}`
+      );
     }
   }
 

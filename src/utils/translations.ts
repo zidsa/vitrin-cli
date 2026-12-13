@@ -9,7 +9,13 @@ export interface TranslationsOptions {
   languages: string[];
 }
 
-const SKIP_DIRS = new Set(['node_modules', 'locale', '.git', 'dist', '.venv-i18n']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  'locale',
+  '.git',
+  'dist',
+  '.venv-i18n',
+]);
 const TRANS_RE = /(?<![A-Za-z0-9_])_\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/g;
 
 async function* walkJinja(dir: string): AsyncGenerator<string> {
@@ -63,7 +69,10 @@ interface PoData {
   translations: Record<string, Record<string, PoEntry>>;
 }
 
-function buildCatalog(msgids: string[], headers: Record<string, string>): PoData {
+function buildCatalog(
+  msgids: string[],
+  headers: Record<string, string>
+): PoData {
   const ctx: Record<string, PoEntry> = { '': { msgid: '', msgstr: [''] } };
   for (const msgid of msgids) {
     ctx[msgid] = { msgid, msgstr: [''] };
@@ -111,7 +120,9 @@ export async function generateTranslations(
   const msgids = await extractMessages(themePath);
   const pot = buildCatalog(msgids, POT_HEADERS());
   await writeFile(potPath, gettextParser.po.compile(pot, { foldLength: 0 }));
-  logger.info(`  ${msgids.length} unique messages → ${relative(themePath, potPath)}`);
+  logger.info(
+    `  ${msgids.length} unique messages → ${relative(themePath, potPath)}`
+  );
 
   for (const lang of languages) {
     const poPath = join(localeDir, lang, 'LC_MESSAGES', 'messages.po');
@@ -131,7 +142,10 @@ export async function generateTranslations(
 
     logger.loading(`Updating ${lang} catalog…`);
     const merged = mergeCatalog(pot, existing);
-    await writeFile(poPath, gettextParser.po.compile(merged, { foldLength: 0 }));
+    await writeFile(
+      poPath,
+      gettextParser.po.compile(merged, { foldLength: 0 })
+    );
 
     logger.loading(`Compiling ${lang}…`);
     await writeFile(moPath, gettextParser.mo.compile(merged));

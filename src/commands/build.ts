@@ -12,13 +12,18 @@ const buildCommand = new Command('build')
   .option('-o, --output <path>', 'Output directory for the build')
   .option('-c, --compression <level>', 'Compression level (0-9)', '9')
   .option('-e, --exclude <patterns...>', 'Exclude patterns')
-  .option('--validate', 'Validate theme or product landing page structure before building')
+  .option(
+    '--validate',
+    'Validate theme or product landing page structure before building'
+  )
   .action(async (themePath: string, options) => {
     try {
       const resolvedPath = resolve(themePath);
-      const buildName = options.name || basename(resolvedPath);
+      const buildName =
+        (options.name as string | undefined) || basename(resolvedPath);
       const { type } = await new ThemeManager(resolvedPath).getConfig();
-      const projectLabel = type === 'product_landing_page' ? 'Product landing page' : 'Theme';
+      const projectLabel =
+        type === 'product_landing_page' ? 'Product landing page' : 'Theme';
 
       logger.info(`Building ${projectLabel.toLowerCase()}: ${buildName}`);
       logger.info(`Source path: ${resolvedPath}`);
@@ -37,9 +42,8 @@ const buildCommand = new Command('build')
       }
 
       logger.loading(`Compiling ${projectLabel.toLowerCase()} assets...`);
-      const assetResult = await buildService.runAssetBuild(
-        resolvedPath,
-        line => logger.info(`  ${line}`)
+      const assetResult = await buildService.runAssetBuild(resolvedPath, line =>
+        logger.info(`  ${line}`)
       );
       if (!assetResult.ran) {
         logger.info(`Asset build skipped: ${assetResult.reason}`);
@@ -54,7 +58,7 @@ const buildCommand = new Command('build')
         name: buildName,
         path: resolvedPath,
         output: options.output,
-        compression: parseInt(options.compression),
+        compression: parseInt(options.compression as string),
         exclude: options.exclude,
         useTemp: false,
       };
