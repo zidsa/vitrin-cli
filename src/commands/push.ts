@@ -392,7 +392,6 @@ async function pushTheme(options: PushOptions): Promise<void> {
     }
   } catch (error) {
     spinner.fail('Push failed');
-    logger.error('Push error:', error as Error);
     throw error;
   }
 }

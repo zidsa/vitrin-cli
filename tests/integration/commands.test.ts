@@ -194,5 +194,21 @@ describe('CLI Commands Integration', () => {
       expect(output).toContain('• Listing: Use a real screenshot.');
       expect(output).toContain('• Code: Remove the stray comment.');
     }, 20000);
+
+    it('should report an error without its stack trace', async () => {
+      const { code, output } = await run(submit);
+
+      expect(code).toBe(1);
+      expect(output).toContain(
+        'Transition rejected → pending_review is not allowed for partners'
+      );
+      expect(output).not.toMatch(/^\s+at /m);
+    }, 20000);
+
+    it('should add the stack trace with --debug', async () => {
+      const { output } = await run(['--debug', ...submit]);
+
+      expect(output).toMatch(/^\s+at /m);
+    }, 20000);
   });
 });

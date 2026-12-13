@@ -53,6 +53,8 @@ partner update. Release together with the backend change that turns review on.
 - The "Update available" notice goes to stderr and appears only when the
   published version is newer, so it no longer breaks `vitrin version --json`
   or offers an older version as an update.
+- An error prints its message without a stack trace, which `--debug` still
+  adds, and a failed push reports its error once instead of three times.
 - `tests/setup.ts` and `jest.config.js` load under Jest's CommonJS transform
   (no `import.meta`; `.js` import suffixes in `src/` resolve).
 
