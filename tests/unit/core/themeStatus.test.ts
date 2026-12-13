@@ -4,6 +4,7 @@ import {
   THEME_VERSION_STATUSES,
   getPartnerAllowedTransitions,
   hasListingIssues,
+  rejectionLines,
   submitForReviewSteps,
 } from '../../../src/core/themeStatus';
 
@@ -100,6 +101,45 @@ describe('submitForReviewSteps', () => {
   it('names the theme when given one', () => {
     expect(submitForReviewSteps('v-1', 'draft', 't-1')).toEqual([
       'vitrin status -t t-1 -v v-1 --target pending_review',
+    ]);
+  });
+});
+
+describe('rejectionLines', () => {
+  const rejection = {
+    reason: 'The cover image is a placeholder.',
+    failed_areas: ['listing', 'code'],
+    failed_checks: {
+      listing: 'Use a real screenshot.',
+      code: 'Remove the stray comment.',
+    },
+    rejected_at: '2026-12-13T12:18:08.429679Z',
+  };
+
+  it('shows nothing for a version that was never rejected', () => {
+    expect(rejectionLines(null)).toEqual([]);
+    expect(rejectionLines(undefined)).toEqual([]);
+  });
+
+  it("gives staff's message, then each failed area with its comment", () => {
+    expect(rejectionLines(rejection)).toEqual([
+      'Last rejection (2026-12-13): The cover image is a placeholder.',
+      '  • Listing: Use a real screenshot.',
+      '  • Code: Remove the stray comment.',
+    ]);
+  });
+
+  it('names an area it does not know as the API does, and one without a comment alone', () => {
+    expect(
+      rejectionLines({
+        ...rejection,
+        failed_areas: ['assets', 'scripts'],
+        failed_checks: { assets: 'Compress the images.' },
+      })
+    ).toEqual([
+      'Last rejection (2026-12-13): The cover image is a placeholder.',
+      '  • assets: Compress the images.',
+      '  • Scripts',
     ]);
   });
 });

@@ -11,6 +11,8 @@ import {
   THEME_VERSION_STATUSES,
   getPartnerAllowedTransitions,
   isThemeVersionStatus,
+  rejectionLines,
+  type ThemeVersionRejection,
   type ThemeVersionStatus,
 } from '../core/themeStatus.js';
 
@@ -34,23 +36,37 @@ async function resolveThemeId(options: StatusOptions): Promise<string> {
   );
 }
 
+interface ResolvedVersion {
+  id: string;
+  status: ThemeVersionStatus;
+  version: string;
+  rejection: ThemeVersionRejection | null;
+}
+
 async function resolveVersion(
   themeId: string,
   options: StatusOptions
-): Promise<{ id: string; status: ThemeVersionStatus; version: string }> {
-  if (options.version) {
-    const v = await api.getThemeVersion(themeId, options.version);
-    return { id: v.id, status: v.status, version: v.version };
+): Promise<ResolvedVersion> {
+  let versionId = options.version;
+  if (!versionId) {
+    const list = await api.listThemeVersions(themeId, { page_size: 1 });
+    const latest = list?.results?.[0];
+    if (!latest) {
+      throw new Error(
+        `Theme ${themeId} has no versions yet. Push a version first.`
+      );
+    }
+    versionId = latest.id as string;
   }
 
-  const list = await api.listThemeVersions(themeId, { page_size: 1 });
-  const latest = list?.results?.[0];
-  if (!latest) {
-    throw new Error(
-      `Theme ${themeId} has no versions yet. Push a version first.`
-    );
-  }
-  return { id: latest.id, status: latest.status, version: latest.version };
+  // Only the single version carries its last rejection, not the list.
+  const v = (await api.getThemeVersion(themeId, versionId)) as ResolvedVersion;
+  return {
+    id: v.id,
+    status: v.status,
+    version: v.version,
+    rejection: v.rejection ?? null,
+  };
 }
 
 async function pickTargetStatus(
@@ -121,6 +137,9 @@ const statusCommand = new Command('status')
       logger.info(
         `Current status: ${chalk.bold(STATUS_LABELS[version.status])} (${version.status})`
       );
+      for (const line of rejectionLines(version.rejection)) {
+        logger.warn(line);
+      }
 
       if (info.partnerBlocked) {
         logger.warn(info.reason ?? 'No transitions allowed.');

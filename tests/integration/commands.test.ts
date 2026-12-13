@@ -1,13 +1,23 @@
-import { describe, it, expect } from '@jest/globals';
-import { execFileSync, spawnSync } from 'child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { execFileSync, spawn, spawnSync } from 'child_process';
+import { createServer, type Server } from 'http';
+import type { AddressInfo } from 'net';
+import {
+  closeSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from 'fs';
 import { delimiter, join } from 'path';
 import { TEST_DIR } from '../setup';
 
 // Every command but login, logout, help and version starts with a login: it
 // opens the browser and waits for the partner to sign in, or uses the saved
-// token against the live API. So only those run here, against a temporary
-// home folder, never the developer's saved login.
+// token against the live API. So the others run here only against a stub API
+// on localhost, with a temporary home folder, never the developer's saved
+// login.
 describe('CLI Commands Integration', () => {
   const cliPath = join(__dirname, '../../dist/cli.js');
 
@@ -87,5 +97,102 @@ describe('CLI Commands Integration', () => {
     it('should respect LOG_LEVEL environment variable', () => {
       expect(vitrin(['--help'], { LOG_LEVEL: 'debug' })).toContain('Commands:');
     });
+  });
+
+  // `vitrin status` against a stub API that answers like extension-backend.
+  describe('vitrin status', () => {
+    const themeId = 'theme-1';
+    const versionId = 'version-1';
+    const version = { id: versionId, status: 'rejected', version: '1.0.1' };
+    const routes: Record<string, unknown> = {
+      // The token check every command but login runs first.
+      '/v1/market/partner': { id: 1 },
+      [`/v2/themes/${themeId}/versions/?page_size=1`]: { results: [version] },
+      [`/v2/themes/${themeId}/versions/${versionId}/`]: {
+        ...version,
+        rejection: {
+          reason: 'The cover image is a placeholder.',
+          failed_areas: ['listing', 'code'],
+          failed_checks: {
+            listing: 'Use a real screenshot.',
+            code: 'Remove the stray comment.',
+          },
+          rejected_at: '2026-12-13T12:18:08.429679Z',
+        },
+      },
+    };
+    let server: Server;
+    let apiUrl: string;
+    let bin: string;
+
+    beforeAll(async () => {
+      server = createServer((req, res) => {
+        const body = routes[req.url ?? ''];
+        res.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(body ?? { detail: 'Not found.' }));
+      });
+      await new Promise<void>(resolve =>
+        server.listen(0, '127.0.0.1', resolve)
+      );
+      apiUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+      mkdirSync(join(TEST_DIR, '.vitrin'), { recursive: true });
+      writeFileSync(
+        join(TEST_DIR, '.vitrin', 'config.json'),
+        JSON.stringify({ access_token: 'test-token' })
+      );
+      // A stub npm, so the update check stays offline.
+      bin = mkdtempSync(join(TEST_DIR, 'bin-'));
+      writeFileSync(join(bin, 'npm'), '#!/bin/sh\necho 0.0.1\n', {
+        mode: 0o755,
+      });
+    });
+
+    afterAll(async () => {
+      await new Promise(resolve => server.close(resolve));
+    });
+
+    // Async, so this process keeps answering the CLI's requests. The output
+    // goes to a file: the CLI exits right after it logs an error, and on macOS
+    // that cuts off a long output written to a pipe.
+    const run = (args: string[]) =>
+      new Promise<{ code: number | null; output: string }>(resolve => {
+        const logPath = join(mkdtempSync(join(TEST_DIR, 'out-')), 'output');
+        const log = openSync(logPath, 'w');
+        const child = spawn('node', [cliPath, ...args], {
+          env: {
+            ...process.env,
+            HOME: TEST_DIR,
+            USERPROFILE: TEST_DIR,
+            PATH: `${bin}${delimiter}${process.env.PATH}`,
+            VITRIN_API_URL: apiUrl,
+            // Never the real dashboard, should the token check fail.
+            VITRIN_PARTNER_URL: apiUrl,
+            NO_COLOR: '1',
+            // Jest's NODE_ENV=test silences the CLI's logger.
+            NODE_ENV: '',
+          },
+          stdio: ['ignore', log, log],
+        });
+        child.on('close', code => {
+          closeSync(log);
+          resolve({ code, output: readFileSync(logPath, 'utf-8') });
+        });
+      });
+
+    // A rejected version cannot go straight back to review, so each run ends
+    // with that refusal and never waits at the status menu.
+    const submit = ['status', '-t', themeId, '--target', 'pending_review'];
+
+    it("should show staff's message and each failed area", async () => {
+      const { output } = await run(submit);
+
+      expect(output).toContain('Current status: Rejected (rejected)');
+      expect(output).toContain(
+        'Last rejection (2026-12-13): The cover image is a placeholder.'
+      );
+      expect(output).toContain('• Listing: Use a real screenshot.');
+      expect(output).toContain('• Code: Remove the stray comment.');
+    }, 20000);
   });
 });

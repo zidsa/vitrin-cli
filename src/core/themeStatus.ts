@@ -99,6 +99,39 @@ export function submitForReviewSteps(
     : [command('pending_review')];
 }
 
+/** A version's last rejection, as the API sends it until the version is next approved. */
+export interface ThemeVersionRejection {
+  reason: string;
+  failed_areas: string[];
+  failed_checks: Record<string, string>;
+  rejected_at: string;
+}
+
+const REVIEW_AREA_LABELS: Record<string, string> = {
+  listing: 'Listing',
+  pricing: 'Pricing',
+  configuration: 'Configuration',
+  code: 'Code',
+  scripts: 'Scripts',
+};
+
+/** Why Zid staff rejected a version: their message, then each failed area. */
+export function rejectionLines(
+  rejection: ThemeVersionRejection | null | undefined
+): string[] {
+  if (!rejection) return [];
+  const lines = [
+    `Last rejection (${rejection.rejected_at.slice(0, 10)}): ${rejection.reason}`,
+  ];
+  for (const area of rejection.failed_areas) {
+    const comment = rejection.failed_checks[area];
+    lines.push(
+      `  • ${REVIEW_AREA_LABELS[area] ?? area}${comment ? `: ${comment}` : ''}`
+    );
+  }
+  return lines;
+}
+
 export interface PartnerTransitionInfo {
   current: ThemeVersionStatus;
   allowed: ThemeVersionStatus[];

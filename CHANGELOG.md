@@ -19,6 +19,8 @@ partner update. Release together with the backend change that turns review on.
 - `vitrin status` no longer offers `published`: only Zid staff publish. Partners
   can withdraw a version that is in review (`in_review → draft`) as well as one
   pending review. The help text lists the listing a submission needs.
+- `vitrin status` shows a version's last rejection: Zid staff's message and
+  each failed area with its comment, until the version is next approved.
 - `vitrin update --publish` is ignored with a warning and hidden from help; the
   command prints the version's status (a reused version can be rejected, or
   published when a Zid theme is replaced in place) and, unless it is already
