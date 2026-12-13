@@ -89,7 +89,7 @@ export class ThemeManager {
       path: config.path || this.config.path || this.themeRoot,
       createdAt: this.config.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      pushHistory: this.config.pushHistory || [],
+      pushHistory: this.config.pushHistory ?? [],
     };
     await this.save();
     await ThemeManager.saveGlobalTheme(this.themeRoot, this.config);
@@ -97,9 +97,7 @@ export class ThemeManager {
 
   async recordPush(record: PushRecord): Promise<void> {
     await this.load();
-    if (!this.config.pushHistory) {
-      this.config.pushHistory = [];
-    }
+    this.config.pushHistory ??= [];
     this.config.pushHistory.push(record);
     this.config.updatedAt = new Date().toISOString();
 

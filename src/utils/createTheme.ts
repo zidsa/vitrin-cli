@@ -45,7 +45,7 @@ export async function createThemeFromTemplate(
   options: CreateThemeOptions
 ): Promise<string> {
   const { themeName, targetDir, skipGit, type, onProgress } = options;
-  const log = onProgress || ((msg: string) => logger.info(msg));
+  const log = onProgress ?? ((msg: string) => logger.info(msg));
   if (type === 'product_landing_page') {
     throw new Error(
       'There is no starter template for product landing pages yet. ' +
@@ -74,7 +74,7 @@ export async function createThemeFromTemplate(
 
     if (result.error || result.status !== 0) {
       throw (
-        result.error || new Error(result.stderr?.toString() || 'Clone failed')
+        result.error ?? new Error(result.stderr?.toString() || 'Clone failed')
       );
     }
   } catch (cloneError) {
@@ -162,7 +162,7 @@ vitrin push
       });
 
       if (gitInitResult.error || gitInitResult.status !== 0) {
-        throw gitInitResult.error || new Error('Git init failed');
+        throw gitInitResult.error ?? new Error('Git init failed');
       }
 
       const gitignoreContent = `node_modules/
@@ -200,7 +200,7 @@ export async function registerExistingTheme(
   options: RegisterExistingOptions
 ): Promise<string> {
   const { themeName, existingPath, type, onProgress } = options;
-  const log = onProgress || ((msg: string) => logger.info(msg));
+  const log = onProgress ?? ((msg: string) => logger.info(msg));
 
   const resolvedPath = resolve(process.cwd(), existingPath);
 

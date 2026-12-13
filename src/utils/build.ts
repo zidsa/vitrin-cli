@@ -57,6 +57,8 @@ export class BuildService {
     return new Promise((resolve, reject) => {
       const output = createWriteStream(outputPath);
       const archive = archiver('zip', {
+        // `||` also turns NaN, from a --compression that is not a number, into 9.
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         zlib: { level: options.compression || 9 },
       });
 
@@ -89,7 +91,7 @@ export class BuildService {
         ...AGENT_FILE_EXCLUDES,
       ];
 
-      const excludes = [...defaultExcludes, ...(options.exclude || [])];
+      const excludes = [...defaultExcludes, ...(options.exclude ?? [])];
 
       archive.glob('**/*', {
         cwd: resolvedPath,
