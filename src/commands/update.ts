@@ -7,7 +7,11 @@ import auth from '../core/auth.js';
 import buildService from '../utils/build.js';
 import { ThemeManager } from '../core/theme.js';
 import type { ThemeUploadResponse } from '../types/index.js';
-import { submitForReviewSteps } from '../core/themeStatus.js';
+import {
+  STATUS_LABELS,
+  submitForReviewSteps,
+  type ThemeVersionStatus,
+} from '../core/themeStatus.js';
 
 const updateCommand = new Command('update')
   .description('Update an existing theme with a new version')
@@ -146,23 +150,31 @@ const updateCommand = new Command('update')
           '--publish is ignored: Zid staff publish theme versions after review.'
         );
       }
-      logger.info('Theme version created in draft status.');
-      logger.info(
-        'Zid staff publish it after you submit it for review and they approve it. Submit it with:'
-      );
-      for (const step of submitForReviewSteps(
+      // Zid may reuse the latest version, so it can come back rejected, or
+      // published when a Zid theme's live package is replaced in place.
+      const { status } = versionData.theme_version;
+      const statusLabel =
+        STATUS_LABELS[status as ThemeVersionStatus] ?? STATUS_LABELS.draft;
+      const submitSteps = submitForReviewSteps(
         versionData.theme_version.id,
-        versionData.theme_version.status,
+        status,
         themeId
-      )) {
-        logger.info(`  $ ${step}`);
+      );
+      logger.info(`Theme version is in ${statusLabel.toLowerCase()} status.`);
+      if (submitSteps.length > 0) {
+        logger.info(
+          'Zid staff publish it after you submit it for review and they approve it. Submit it with:'
+        );
+        for (const step of submitSteps) {
+          logger.info(`  $ ${step}`);
+        }
       }
 
       logger.success('\nTheme updated successfully!');
       logger.info(`Theme ID: ${themeId}`);
       logger.info(`Version: ${options.version}`);
       logger.info(`Version ID: ${versionData.theme_version.id}`);
-      logger.info('Status: Draft');
+      logger.info(`Status: ${statusLabel}`);
     } catch (error) {
       if (
         error instanceof Error &&

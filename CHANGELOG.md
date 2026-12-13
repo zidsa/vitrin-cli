@@ -20,7 +20,9 @@ partner update. Release together with the backend change that turns review on.
   can withdraw a version that is in review (`in_review → draft`) as well as one
   pending review. The help text lists the listing a submission needs.
 - `vitrin update --publish` is ignored with a warning and hidden from help; the
-  command prints how to submit the draft for review.
+  command prints the version's status (a reused version can be rejected, or
+  published when a Zid theme is replaced in place) and, unless it is already
+  live, how to submit it for review.
 - TUI *Versions & Changelogs* offers `[E] Edit changelog` only on draft and
   rejected versions, the ones the API lets you edit.
 - TUI *Manage Themes* says a saved name or description is reviewed with the
