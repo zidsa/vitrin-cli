@@ -19,6 +19,19 @@ export function parseSemVer(input: string | undefined | null): SemVer | null {
   };
 }
 
+// False when either version cannot be parsed.
+export function isNewerSemVer(
+  candidate: string | undefined | null,
+  current: string | undefined | null
+): boolean {
+  const a = parseSemVer(candidate);
+  const b = parseSemVer(current);
+  if (!a || !b) return false;
+  if (a.major !== b.major) return a.major > b.major;
+  if (a.minor !== b.minor) return a.minor > b.minor;
+  return a.patch > b.patch;
+}
+
 export function formatSemVer(v: SemVer): string {
   return `${v.major}.${v.minor}.${v.patch}`;
 }

@@ -48,6 +48,9 @@ partner update. Release together with the backend change that turns review on.
   `__dirname is not defined`.
 - `vitrin build --compression 0` stores files uncompressed instead of
   compressing them at level 9.
+- The "Update available" notice goes to stderr and appears only when the
+  published version is newer, so it no longer breaks `vitrin version --json`
+  or offers an older version as an update.
 - `tests/setup.ts` and `jest.config.js` load under Jest's CommonJS transform
   (no `import.meta`; `.js` import suffixes in `src/` resolve).
 
