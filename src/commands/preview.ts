@@ -253,7 +253,10 @@ const previewCommand = new Command('preview')
                   storeId,
                   installation.id
                 )
-              : await apiService.getPreviewUrl(storeId, installation.id || null);
+              : await apiService.getPreviewUrl(
+                  storeId,
+                  installation.id || null
+                );
           const previewUrl = previewResponse.url.startsWith('http')
             ? previewResponse.url
             : `https://${previewResponse.url}`;

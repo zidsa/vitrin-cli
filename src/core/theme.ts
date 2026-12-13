@@ -178,8 +178,7 @@ export class ThemeManager {
             return dir;
           }
         }
-      } catch {
-      }
+      } catch {}
       const parent = dirname(dir);
       if (parent === dir) {
         return null;

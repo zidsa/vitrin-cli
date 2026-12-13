@@ -212,9 +212,7 @@ async function pushTheme(options: PushOptions): Promise<void> {
 
     if (options.version) {
       if (!isValidSemVer(options.version)) {
-        throw new Error(
-          `--version must be X.Y.Z (got "${options.version}")`
-        );
+        throw new Error(`--version must be X.Y.Z (got "${options.version}")`);
       }
       version = options.version;
     } else if (options.bump) {
@@ -233,7 +231,9 @@ async function pushTheme(options: PushOptions): Promise<void> {
       const latest = versionsList?.results?.[0]?.version;
       const base = parseSemVer(latest) ?? { major: 1, minor: 0, patch: 0 };
       version = formatSemVer(bumpSemVer(base, options.bump as BumpKind));
-      spinner.succeed(`Bumping ${options.bump}: ${latest ?? '(none)'} → ${version}`);
+      spinner.succeed(
+        `Bumping ${options.bump}: ${latest ?? '(none)'} → ${version}`
+      );
       spinner.start('Creating theme version...');
     } else {
       version = themeJson.version || '1.0.0';
@@ -319,15 +319,10 @@ async function pushTheme(options: PushOptions): Promise<void> {
 
     spinner.start('Finalizing...');
     try {
-      await api.notifyArtifactUpload(
-        theme.id,
-        versionData.id,
-        {
-          key: uploadData.upload_fields.key,
-        }
-      );
+      await api.notifyArtifactUpload(theme.id, versionData.id, {
+        key: uploadData.upload_fields.key,
+      });
       spinner.succeed('✅ Upload complete');
-
     } catch (error) {
       throw new Error('Failed to finalize:', error as Error);
     }

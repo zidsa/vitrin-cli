@@ -31,7 +31,9 @@ const printPreset = (preset: any): void => {
   logger.info(`  Type: ${preset.type}`);
   if (preset.name) {
     const name =
-      typeof preset.name === 'object' ? preset.name.en || preset.name : preset.name;
+      typeof preset.name === 'object'
+        ? preset.name.en || preset.name
+        : preset.name;
     logger.info(`  Name: ${name}`);
   }
   if (Array.isArray(preset.images) && preset.images.length > 0) {
@@ -41,9 +43,7 @@ const printPreset = (preset: any): void => {
     logger.info(`  Template entries: ${preset.presets.length}`);
   }
   if (preset.created_at) {
-    logger.info(
-      `  Created: ${new Date(preset.created_at).toLocaleString()}\n`
-    );
+    logger.info(`  Created: ${new Date(preset.created_at).toLocaleString()}\n`);
   }
 };
 
@@ -56,37 +56,35 @@ presetsCommand
   .description('List all presets for a theme')
   .option('-T, --type <type>', 'Filter by preset type')
   .option('--json', 'Output as JSON')
-  .action(
-    async (options: { type?: string; json?: boolean }) => {
-      try {
-        await auth.requireAuth();
-        const themeId = await resolveThemeId(presetsCommand.opts());
+  .action(async (options: { type?: string; json?: boolean }) => {
+    try {
+      await auth.requireAuth();
+      const themeId = await resolveThemeId(presetsCommand.opts());
 
-        logger.loading('Fetching presets...');
-        const data = await api.listPresets(themeId, {
-          page_size: 100,
-          ...(options.type ? { type: options.type } : {}),
-        });
+      logger.loading('Fetching presets...');
+      const data = await api.listPresets(themeId, {
+        page_size: 100,
+        ...(options.type ? { type: options.type } : {}),
+      });
 
-        if (options.json) {
-          console.log(JSON.stringify(data, null, 2));
-          return;
-        }
-
-        const results = data?.results ?? data ?? [];
-        if (results.length === 0) {
-          logger.info('No presets found.');
-          return;
-        }
-
-        logger.success(`\n🎨 Found ${results.length} preset(s):\n`);
-        results.forEach(printPreset);
-      } catch (error) {
-        logger.error('Failed to list presets:', error as Error);
-        process.exit(1);
+      if (options.json) {
+        console.log(JSON.stringify(data, null, 2));
+        return;
       }
+
+      const results = data?.results ?? data ?? [];
+      if (results.length === 0) {
+        logger.info('No presets found.');
+        return;
+      }
+
+      logger.success(`\n🎨 Found ${results.length} preset(s):\n`);
+      results.forEach(printPreset);
+    } catch (error) {
+      logger.error('Failed to list presets:', error as Error);
+      process.exit(1);
     }
-  );
+  });
 
 presetsCommand
   .command('show')

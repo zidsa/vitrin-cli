@@ -8,7 +8,10 @@ import {
 
 const newCommand = new Command('new')
   .description('Create a theme or register an existing project')
-  .argument('<theme-name>', 'Theme or product landing page name (lowercase, hyphens)')
+  .argument(
+    '<theme-name>',
+    'Theme or product landing page name (lowercase, hyphens)'
+  )
   .option('-d, --directory <dir>', 'Target directory for the new theme')
   .option(
     '-e, --from-existing <path>',
@@ -24,7 +27,9 @@ const newCommand = new Command('new')
     const projectLabel = options.landing ? 'Product landing page' : 'Theme';
     try {
       if (options.fromExisting) {
-        logger.info(`Registering existing ${projectLabel.toLowerCase()}: ${themeName}`);
+        logger.info(
+          `Registering existing ${projectLabel.toLowerCase()}: ${themeName}`
+        );
         logger.info(`Source directory: ${options.fromExisting}`);
 
         const resolvedPath = await registerExistingTheme({
@@ -34,7 +39,9 @@ const newCommand = new Command('new')
           onProgress: msg => logger.loading(msg),
         });
 
-        logger.success(`✅ ${projectLabel} "${themeName}" registered at ${resolvedPath}`);
+        logger.success(
+          `✅ ${projectLabel} "${themeName}" registered at ${resolvedPath}`
+        );
         logger.info(`Saved to local .vitrin/theme.json and global registry.`);
         logger.info(`\nNext steps:`);
         logger.info(`  cd ${resolvedPath}`);
@@ -64,7 +71,10 @@ const newCommand = new Command('new')
       logger.info(`  cd ${targetDir}`);
       logger.info(`  vitrin push  # Push to Zid`);
     } catch (error) {
-      logger.error(`Failed to create ${projectLabel.toLowerCase()}:`, error as Error);
+      logger.error(
+        `Failed to create ${projectLabel.toLowerCase()}:`,
+        error as Error
+      );
       process.exit(1);
     }
   });

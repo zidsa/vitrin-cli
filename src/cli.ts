@@ -31,14 +31,13 @@ const loadSavedSettings = async () => {
     const configFile = join(homedir(), '.vitrin', 'config.json');
     const data = await fs.readFile(configFile, 'utf8');
     const savedConfig = JSON.parse(data) as Record<string, string>;
-    
+
     Object.entries(savedConfig).forEach(([key, value]) => {
       if (key.startsWith('VITRIN_') && !process.env[key]) {
         process.env[key] = String(value);
       }
     });
-  } catch {
-  }
+  } catch {}
 };
 
 await loadSavedSettings();
@@ -46,7 +45,9 @@ await loadSavedSettings();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const packagePath = join(__dirname, '../package.json');
-const packageJson = JSON.parse(readFileSync(packagePath, 'utf8')) as { version: string };
+const packageJson = JSON.parse(readFileSync(packagePath, 'utf8')) as {
+  version: string;
+};
 
 const program = new Command();
 
@@ -133,7 +134,9 @@ program.on('--help', () => {
   console.log('  3. vitrin push               Push theme to Zid');
   console.log('');
   console.log('Development:');
-  console.log('  $ vitrin build              Build theme or product landing page package');
+  console.log(
+    '  $ vitrin build              Build theme or product landing page package'
+  );
   console.log('  $ vitrin preview            Preview on dev store');
   console.log('');
   console.log('Theme Management:');
@@ -158,20 +161,28 @@ program.on('command:*', operands => {
 async function main(): Promise<void> {
   try {
     void checkForUpdates();
-    
+
     const isLoginCommand = process.argv.includes('login');
     const isLogoutCommand = process.argv.includes('logout');
-    const isHelpCommand = process.argv.includes('--help') || process.argv.includes('-h') || process.argv.includes('help');
+    const isHelpCommand =
+      process.argv.includes('--help') ||
+      process.argv.includes('-h') ||
+      process.argv.includes('help');
     const isVersionCommand =
       (!commandGiven &&
         (process.argv.includes('--version') || process.argv.includes('-v'))) ||
       firstOperand === 'version';
-    if (!isLoginCommand && !isLogoutCommand && !isHelpCommand && !isVersionCommand) {
+    if (
+      !isLoginCommand &&
+      !isLogoutCommand &&
+      !isHelpCommand &&
+      !isVersionCommand
+    ) {
       const hasToken = await authManager.isAuthenticated();
       if (!hasToken) {
         logger.error('Authentication required. Please login first.');
         logger.info('Starting login process...');
-        
+
         try {
           await authManager.login();
           logger.success('Authentication successful! You can now use the CLI.');
@@ -185,10 +196,12 @@ async function main(): Promise<void> {
         if (!isValid) {
           logger.warn('Your session has expired. Please authenticate again.');
           logger.info('Starting login process...');
-          
+
           try {
             await authManager.login();
-            logger.success('Re-authentication successful! You can now use the CLI.');
+            logger.success(
+              'Re-authentication successful! You can now use the CLI.'
+            );
           } catch (error) {
             logger.error('Login failed:', error as Error);
             logger.info('Please run "vitrin login" to authenticate manually.');
@@ -197,7 +210,7 @@ async function main(): Promise<void> {
         }
       }
     }
-    
+
     if (process.argv.length === 2) {
       const { startTUI } = await import('./tui/index.js');
       const { waitUntilExit } = startTUI();
@@ -211,7 +224,7 @@ async function main(): Promise<void> {
   }
 }
 
-process.on('unhandledRejection', (reason) => {
+process.on('unhandledRejection', reason => {
   logger.error('Unhandled Promise Rejection:', reason as Error);
   process.exit(1);
 });

@@ -237,6 +237,8 @@ export async function registerExistingTheme(
     createdAt: existing.createdAt || new Date().toISOString(),
   });
 
-  log(`Registered ${(type || existing.type) === 'product_landing_page' ? 'product landing page' : 'theme'} at ${resolvedPath}`);
+  log(
+    `Registered ${(type || existing.type) === 'product_landing_page' ? 'product landing page' : 'theme'} at ${resolvedPath}`
+  );
   return resolvedPath;
 }

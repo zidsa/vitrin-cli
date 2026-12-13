@@ -238,7 +238,8 @@ export class ApiService {
               if (newToken && originalRequest) {
                 originalRequest.headers['x-partner-token'] = newToken;
                 if (originalRequest.url?.includes('/v2/')) {
-                  originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
+                  originalRequest.headers['Authorization'] =
+                    `Bearer ${newToken}`;
                 }
                 return this.client.request(originalRequest);
               }
@@ -640,10 +641,9 @@ export class ApiService {
     params?: { page?: number; page_size?: number; type?: string }
   ): Promise<any> {
     try {
-      const response = await this.client.get(
-        `/v2/themes/${themeId}/presets/`,
-        { params }
-      );
+      const response = await this.client.get(`/v2/themes/${themeId}/presets/`, {
+        params,
+      });
       return response.data;
     } catch (error) {
       logger.error('Failed to list theme presets', error as Error);

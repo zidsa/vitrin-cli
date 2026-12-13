@@ -167,7 +167,10 @@ export class BuildService {
       child.on('error', err => rejectP(err));
       child.on('close', code => {
         if (code === 0) resolveP();
-        else rejectP(new Error(`${cmd} ${args.join(' ')} exited with code ${code}`));
+        else
+          rejectP(
+            new Error(`${cmd} ${args.join(' ')} exited with code ${code}`)
+          );
       });
     });
   }
@@ -200,13 +203,23 @@ export class BuildService {
 
     if (!existsSync(nodeModulesPath)) {
       onProgress?.(`Installing dependencies with ${installer}...`);
-      await this.runChildProcess(installer, ['install'], resolvedPath, onProgress);
+      await this.runChildProcess(
+        installer,
+        ['install'],
+        resolvedPath,
+        onProgress
+      );
     } else {
       onProgress?.('Dependencies already installed');
     }
 
     onProgress?.(`Running "${installer} run build"...`);
-    await this.runChildProcess(installer, ['run', 'build'], resolvedPath, onProgress);
+    await this.runChildProcess(
+      installer,
+      ['run', 'build'],
+      resolvedPath,
+      onProgress
+    );
     onProgress?.('Asset build complete');
 
     return { ran: true, installer, buildScript };

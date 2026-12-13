@@ -6,11 +6,7 @@ import { generateTranslations } from '../utils/translations.js';
 const translationsCommand = new Command('translations')
   .description('Extract, update, and compile theme translations (.po/.mo)')
   .argument('[path]', 'Path to theme directory', '.')
-  .option(
-    '-l, --languages <langs...>',
-    'Languages to update/compile',
-    ['ar']
-  )
+  .option('-l, --languages <langs...>', 'Languages to update/compile', ['ar'])
   .action(async (themePath: string, options: { languages: string[] }) => {
     try {
       const resolvedPath = resolve(themePath);
