@@ -41,7 +41,9 @@ const listCommand = new Command('list')
 
               for (const theme of themesResponse.results) {
                 const name =
-                  theme.name?.en || theme.name?.ar || theme.name || 'Unnamed';
+                  typeof theme.name === 'string'
+                    ? theme.name
+                    : theme.name?.en || theme.name?.ar || 'Unnamed';
                 const createdDate = theme.created_at
                   ? new Date(theme.created_at).toLocaleDateString()
                   : 'N/A';

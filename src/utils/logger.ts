@@ -21,7 +21,7 @@ class Logger {
         winston.format.printf(({ timestamp, level, message, stack }) => {
           const colorizedLevel = this.colorizeLevel(level);
           const time = new Date(timestamp as string).toLocaleTimeString();
-          return `[${time}] ${colorizedLevel}: ${message}${stack ? `\n${stack}` : ''}`;
+          return `[${time}] ${colorizedLevel}: ${String(message)}${typeof stack === 'string' ? `\n${stack}` : ''}`;
         })
       );
     }

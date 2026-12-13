@@ -178,7 +178,7 @@ async function pushTheme(options: PushOptions): Promise<void> {
       try {
         theme = await api.getTheme(themeConfig.id);
         spinner.succeed(`Found existing theme: ${theme!.name.en}`);
-      } catch (error) {
+      } catch {
         spinner.warn('Theme not found on server, will create new theme');
         isNewTheme = true;
       }
@@ -229,7 +229,11 @@ async function pushTheme(options: PushOptions): Promise<void> {
         page_size: 1,
       });
       const latest = versionsList?.results?.[0]?.version;
-      const base = parseSemVer(latest) ?? { major: 1, minor: 0, patch: 0 };
+      const base = parseSemVer(latest as string | undefined) ?? {
+        major: 1,
+        minor: 0,
+        patch: 0,
+      };
       version = formatSemVer(bumpSemVer(base, options.bump as BumpKind));
       spinner.succeed(
         `Bumping ${options.bump}: ${latest ?? '(none)'} → ${version}`
@@ -270,9 +274,10 @@ async function pushTheme(options: PushOptions): Promise<void> {
       keep_using_latest: !options.newVersion,
     });
 
-    const versionData = versionResponse.theme_version || versionResponse;
+    const versionData = (versionResponse.theme_version ||
+      versionResponse) as ThemeVersion;
     const uploadData = {
-      upload_url: versionResponse.upload_url,
+      upload_url: versionResponse.upload_url as string,
       upload_fields: versionResponse.upload_fields,
       key: versionResponse.key,
       max_size_mb: versionResponse.max_size_mb,
@@ -362,9 +367,9 @@ async function pushTheme(options: PushOptions): Promise<void> {
       } else if (options.activate) {
         spinner.start('Activating theme...');
         try {
-          await api.activateTheme(options.store, installation.id);
+          await api.activateTheme(options.store, installation.id as string);
           spinner.succeed('Theme activated successfully');
-        } catch (error) {
+        } catch {
           spinner.warn('Failed to activate theme');
         }
       }
@@ -375,8 +380,8 @@ async function pushTheme(options: PushOptions): Promise<void> {
     console.log(chalk.dim(`Version: ${versionData.version}`));
 
     const submitSteps = submitForReviewSteps(
-      versionData.id as string,
-      versionData.status as string | undefined
+      versionData.id,
+      versionData.status
     );
     if (submitSteps.length > 0) {
       console.log(chalk.yellow(`\n${DRAFT_UPLOAD_NOTICE}`));

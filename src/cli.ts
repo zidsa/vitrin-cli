@@ -37,7 +37,9 @@ const loadSavedSettings = async () => {
         process.env[key] = String(value);
       }
     });
-  } catch {}
+  } catch {
+    // No saved settings, or not readable: use the environment as it is.
+  }
 };
 
 await loadSavedSettings();

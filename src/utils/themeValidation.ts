@@ -104,7 +104,7 @@ export async function removeDiscouragedTemplates(
       await fs.unlink(fullPath);
       logger.debug(`Removed discouraged template: ${fullPath}`);
     } catch (error) {
-      logger.debug(`Failed to remove ${fullPath}: ${error}`);
+      logger.debug(`Failed to remove ${fullPath}: ${String(error)}`);
     }
   }
 }

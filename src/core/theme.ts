@@ -60,7 +60,7 @@ export class ThemeManager {
       const data = await fs.readFile(this.configPath, 'utf8');
       this.config = JSON.parse(data);
       return this.config;
-    } catch (error) {
+    } catch {
       logger.debug('No theme configuration found, starting fresh');
       return this.config;
     }
@@ -176,7 +176,9 @@ export class ThemeManager {
             return dir;
           }
         }
-      } catch {}
+      } catch {
+        // No readable theme config here: keep walking up.
+      }
       const parent = dirname(dir);
       if (parent === dir) {
         return null;

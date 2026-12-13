@@ -77,7 +77,7 @@ export async function createThemeFromTemplate(
         result.error ?? new Error(result.stderr?.toString() || 'Clone failed')
       );
     }
-  } catch (cloneError) {
+  } catch {
     throw new Error(
       'Failed to clone template. Please check your internet connection and ensure git is installed.'
     );
@@ -86,7 +86,9 @@ export async function createThemeFromTemplate(
   try {
     const gitDir = join(resolvedPath, '.git');
     await fs.rm(gitDir, { recursive: true, force: true });
-  } catch {}
+  } catch {
+    // Best effort: if it stays, the theme keeps the template's git history.
+  }
 
   const packageJsonPath = join(resolvedPath, 'package.json');
   const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf-8'));
@@ -186,7 +188,7 @@ npm-debug.log*
       await fs.writeFile(join(resolvedPath, '.gitignore'), gitignoreContent);
 
       log('Git repository initialized');
-    } catch (error) {
+    } catch {
       log(
         'Failed to initialize git repository. You can do this manually later.'
       );

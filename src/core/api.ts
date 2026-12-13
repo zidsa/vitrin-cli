@@ -9,7 +9,6 @@ import type {
   Partner,
   ThemesResponse,
   DevStoresResponse,
-  ApiResponse,
   ThemeType,
   Theme,
 } from '../types/index.js';
@@ -97,7 +96,9 @@ export class ApiService {
         return data.errors[0];
       }
       if (typeof data.errors === 'object') {
-        const firstError = Object.values(data.errors)[0];
+        const firstError = Object.values(
+          data.errors as Record<string, unknown>
+        )[0];
         if (Array.isArray(firstError) && firstError.length > 0) {
           return firstError[0];
         }
@@ -119,7 +120,7 @@ export class ApiService {
       return fieldErrors.join('\n');
     }
 
-    const keys = Object.keys(data);
+    const keys = Object.keys(data as object);
     for (const key of keys) {
       if (
         key !== 'status' &&
@@ -166,7 +167,7 @@ export class ApiService {
               );
             }
           }
-        } catch (error) {
+        } catch {
           logger.debug('Error getting auth token');
         }
         return config;
@@ -241,16 +242,18 @@ export class ApiService {
                   originalRequest.headers['Authorization'] =
                     `Bearer ${newToken}`;
                 }
-                return this.client.request(originalRequest);
+                return this.client.request(
+                  originalRequest as AxiosRequestConfig
+                );
               }
-            } catch (loginError) {
+            } catch {
               logger.error(
                 'Re-authentication failed. Please run "vitrin login" manually.'
               );
             }
           }
 
-          if (errorDetail && errorDetail.toLowerCase().includes('email')) {
+          if (errorDetail?.toLowerCase().includes('email')) {
             throw new Error(`Authentication failed: ${errorDetail}`);
           } else if (errorDetail) {
             throw new Error(
@@ -326,7 +329,8 @@ export class ApiService {
       }
 
       throw new Error(
-        response.data.message?.description || 'Failed to fetch partner data'
+        (response.data.message?.description as string | undefined) ||
+          'Failed to fetch partner data'
       );
     } catch (error) {
       logger.error('Failed to fetch partner data', error as Error);
@@ -410,7 +414,8 @@ export class ApiService {
       }
 
       throw new Error(
-        response.data.message?.description || 'Failed to fetch dev stores'
+        (response.data.message?.description as string | undefined) ||
+          'Failed to fetch dev stores'
       );
     } catch (error: any) {
       logger.error('Failed to fetch dev stores', error as Error);
@@ -518,7 +523,7 @@ export class ApiService {
     } catch (error: any) {
       logger.error(
         'Failed to notify artifact upload:',
-        error.response?.data || error.message
+        (error.response?.data || error.message) as Error
       );
       throw error;
     }

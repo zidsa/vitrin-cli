@@ -3,7 +3,6 @@ import { resolve, basename } from 'path';
 import logger from '../utils/logger.js';
 import { ThemeManager } from '../core/theme.js';
 import auth from '../core/auth.js';
-import apiService from '../core/api.js';
 import inquirer from 'inquirer';
 
 const initCommand = new Command('init')
@@ -22,7 +21,7 @@ const initCommand = new Command('init')
 
       if (options.link) {
         await auth.requireAuth();
-        await themeManager.updateThemeId(options.link);
+        await themeManager.updateThemeId(options.link as string);
         logger.success(`✅ Theme linked to: ${options.link}`);
       } else {
         const answer = await inquirer.prompt([

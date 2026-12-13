@@ -19,7 +19,8 @@ const buildCommand = new Command('build')
   .action(async (themePath: string, options) => {
     try {
       const resolvedPath = resolve(themePath);
-      const buildName = options.name || basename(resolvedPath);
+      const buildName =
+        (options.name as string | undefined) || basename(resolvedPath);
       const { type } = await new ThemeManager(resolvedPath).getConfig();
       const projectLabel =
         type === 'product_landing_page' ? 'Product landing page' : 'Theme';
@@ -57,7 +58,7 @@ const buildCommand = new Command('build')
         name: buildName,
         path: resolvedPath,
         output: options.output,
-        compression: parseInt(options.compression),
+        compression: parseInt(options.compression as string),
         exclude: options.exclude,
         useTemp: false,
       };

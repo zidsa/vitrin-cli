@@ -43,7 +43,9 @@ const printPreset = (preset: any): void => {
     logger.info(`  Template entries: ${preset.presets.length}`);
   }
   if (preset.created_at) {
-    logger.info(`  Created: ${new Date(preset.created_at).toLocaleString()}\n`);
+    logger.info(
+      `  Created: ${new Date(preset.created_at as string).toLocaleString()}\n`
+    );
   }
 };
 
@@ -130,7 +132,10 @@ presetsCommand
       }
 
       logger.loading('Creating preset...');
-      const created = await api.createPreset(themeId, body);
+      const created = await api.createPreset(
+        themeId,
+        body as Parameters<typeof api.createPreset>[1]
+      );
       logger.success(`✅ Created preset ${created.id} (${created.type})`);
     } catch (error) {
       logger.error('Failed to create preset:', error as Error);
@@ -150,7 +155,11 @@ presetsCommand
 
       const body = await readJsonFile(file);
       logger.loading('Updating preset...');
-      const updated = await api.updatePreset(themeId, presetId, body);
+      const updated = await api.updatePreset(
+        themeId,
+        presetId,
+        body as Parameters<typeof api.updatePreset>[2]
+      );
       logger.success(`✅ Updated preset ${updated.id}`);
     } catch (error) {
       logger.error('Failed to update preset:', error as Error);

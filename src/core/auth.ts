@@ -46,7 +46,7 @@ export class AuthManager {
         logger.debug(`Token loaded from ${CONFIG_FILE}`);
         return this.cachedToken;
       }
-    } catch (error) {
+    } catch {
       logger.debug(`No existing token found at ${CONFIG_FILE}`);
     }
 
@@ -73,7 +73,7 @@ export class AuthManager {
     try {
       await fs.unlink(CONFIG_FILE);
       this.cachedToken = null;
-    } catch (error) {
+    } catch {
       logger.debug('No config file to clear');
     }
   }

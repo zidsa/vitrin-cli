@@ -13,7 +13,7 @@ const linkCommand = new Command('link')
   .option('-s, --show', 'Show current linked theme')
   .action(async (themeId: string | undefined, options) => {
     try {
-      const resolvedPath = resolve(options.path);
+      const resolvedPath = resolve(options.path as string);
       const themeManager = new ThemeManager(resolvedPath);
       const currentConfig = await themeManager.getConfig();
 
@@ -68,7 +68,10 @@ const linkCommand = new Command('link')
 
         const themeName =
           typeof theme.name === 'object' ? theme.name.en : theme.name;
-        await themeManager.updateThemeId(themeId, theme.slug);
+        await themeManager.updateThemeId(
+          themeId,
+          theme.slug as string | undefined
+        );
         await themeManager.updateConfig({ type: theme.type });
 
         if (currentConfig.id && currentConfig.id !== themeId) {

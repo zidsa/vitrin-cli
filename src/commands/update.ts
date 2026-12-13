@@ -40,7 +40,8 @@ const updateCommand = new Command('update')
       }
 
       const resolvedPath = resolve(themePath);
-      const themeName = options.name || basename(resolvedPath);
+      const themeName =
+        (options.name as string | undefined) || basename(resolvedPath);
 
       logger.info(`Updating theme: ${themeId}`);
       logger.info(`New version: ${options.version}`);
@@ -83,7 +84,9 @@ const updateCommand = new Command('update')
             themeZipPath = path;
             found = true;
             break;
-          } catch {}
+          } catch {
+            // Not at this path: try the next one.
+          }
         }
 
         if (!found) {

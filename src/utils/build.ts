@@ -191,7 +191,7 @@ export class BuildService {
     let pkg: any;
     try {
       pkg = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-    } catch (err) {
+    } catch {
       return { ran: false, reason: 'invalid package.json' };
     }
 
@@ -258,7 +258,7 @@ export class BuildService {
         }
       }
     } catch (error) {
-      logger.debug(`Error cleaning .DS_Store files: ${error}`);
+      logger.debug(`Error cleaning .DS_Store files: ${String(error)}`);
     }
   }
 
@@ -269,7 +269,7 @@ export class BuildService {
     try {
       const themeJsonContent = await fs.readFile(themeJsonPath, 'utf8');
       return JSON.parse(themeJsonContent);
-    } catch (error) {
+    } catch {
       logger.warn('No theme.json found or invalid JSON');
       return {
         name: basename(resolvedPath),
@@ -284,7 +284,9 @@ export class BuildService {
       await fs.unlink(zipPath);
       logger.debug(`Cleaned up temporary zip file: ${zipPath}`);
     } catch (error) {
-      logger.debug(`Failed to clean up zip file: ${zipPath} - ${error}`);
+      logger.debug(
+        `Failed to clean up zip file: ${zipPath} - ${String(error)}`
+      );
     }
   }
 
