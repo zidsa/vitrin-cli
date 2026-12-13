@@ -8,9 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.5.0] - 2026-12-11
 
 Theme versions now go through review: Zid staff approve and publish every
-partner update. Release together with the backend change that turns review on.
+partner update. Release together with the backend change that turns review on,
+and only once the new partners dashboard serves `/cli/authorized`.
 
 ### Changed
+- `vitrin login` (CLI + TUI) signs in through the new partners dashboard,
+  `https://partners.zid.sa/cli/authorized`, instead of the old
+  `partner.zid.sa`, which is being retired. The incomplete-listing hint and
+  the TUI settings point there too.
 - `push` (CLI + TUI) says the upload is a draft that stores won't see until it
   is submitted and Zid staff approve and publish it, and prints the
   `vitrin status -v <version-id> --target pending_review` command that submits

@@ -139,7 +139,7 @@ describe('ApiService review-flow errors', () => {
           '  • short_description.ar: This field is required.',
           '  • meta.image: Add a cover image.',
           '  • meta.extra_images: Add at least one gallery image.',
-          'Complete the theme listing on the partners dashboard (https://partner.zid.sa), ' +
+          'Complete the theme listing on the partners dashboard (https://partners.zid.sa), ' +
             'then submit again. The CLI cannot set the short description or images.',
         ].join('\n')
       );

@@ -6,6 +6,7 @@ import cors from 'cors';
 import open from 'open';
 import logger from '../utils/logger.js';
 import { getVersion } from '../utils/getVersion.js';
+import { partnerDashboardUrl } from './partnerDashboard.js';
 
 const CONFIG_DIR = join(homedir(), '.vitrin');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -82,9 +83,7 @@ export class AuthManager {
     return new Promise((resolve, reject) => {
       logger.info('Starting authentication process...');
 
-      const partnerBaseUrl =
-        process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa';
-      const authUrl = `${partnerBaseUrl}/cli/authorized`;
+      const authUrl = `${partnerDashboardUrl()}/cli/authorized`;
       logger.info('Opening Zid Partner Dashboard in your default browser...');
 
       open(authUrl).catch(() => {

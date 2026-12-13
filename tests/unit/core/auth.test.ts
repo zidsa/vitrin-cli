@@ -4,6 +4,7 @@ import {
   expect,
   jest,
   beforeEach,
+  afterEach,
   afterAll,
 } from '@jest/globals';
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'fs';
@@ -39,6 +40,7 @@ jest.mock('../../../src/utils/logger', () => ({
   },
 }));
 
+import open from 'open';
 import { AuthManager } from '../../../src/core/auth';
 
 if (homedir() === jest.requireActual<typeof import('os')>('os').homedir()) {
@@ -114,6 +116,89 @@ describe('AuthManager', () => {
       writeConfig({ access_token: 'valid-token' });
 
       await expect(authManager.requireAuth()).resolves.toBe('valid-token');
+    });
+  });
+
+  // `vitrin login` opens the partners dashboard's CLI page, which sends the
+  // partner's token back to this local server.
+  describe('login', () => {
+    let port = 47000 + Math.floor(Math.random() * 1000);
+
+    beforeEach(() => {
+      port += 1;
+      jest.mocked(open).mockReset();
+      jest
+        .mocked(open)
+        .mockResolvedValue(
+          undefined as unknown as Awaited<ReturnType<typeof open>>
+        );
+    });
+
+    afterEach(() => {
+      delete process.env.VITRIN_PARTNER_URL;
+    });
+
+    // The server starts listening just after login() returns its promise.
+    const callback = async (
+      init: RequestInit,
+      query = ''
+    ): Promise<Response> => {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        try {
+          return await fetch(
+            `http://localhost:${port}/auth/callback${query}`,
+            init
+          );
+        } catch {
+          await new Promise(resolve => setTimeout(resolve, 25));
+        }
+      }
+      throw new Error('The login server never started');
+    };
+
+    it('should open the CLI page on the new partners dashboard', async () => {
+      const done = authManager.login(port);
+      // Sign in before asserting, so a failure never leaves the server up.
+      await callback({}, '?token=t');
+      await done;
+
+      expect(open).toHaveBeenCalledWith(
+        'https://partners.zid.sa/cli/authorized'
+      );
+    });
+
+    it('should open the dashboard VITRIN_PARTNER_URL names', async () => {
+      process.env.VITRIN_PARTNER_URL = 'https://partners.zid.dev';
+      const done = authManager.login(port);
+      // Sign in before asserting, so a failure never leaves the server up.
+      await callback({}, '?token=t');
+      await done;
+
+      expect(open).toHaveBeenCalledWith(
+        'https://partners.zid.dev/cli/authorized'
+      );
+    });
+
+    it('should save the token the dashboard posts', async () => {
+      const done = authManager.login(port);
+      const response = await callback({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: 'posted-token' }),
+      });
+
+      await done;
+      expect(response.ok).toBe(true);
+      expect(await authManager.getToken()).toBe('posted-token');
+    });
+
+    it('should save the token from a page load, the fallback when a browser blocks the post', async () => {
+      const done = authManager.login(port);
+      const response = await callback({}, '?token=loaded-token');
+
+      await done;
+      expect(response.ok).toBe(true);
+      expect(await authManager.getToken()).toBe('loaded-token');
     });
   });
 });

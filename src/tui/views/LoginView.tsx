@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Box, Text, useInput } from 'ink';
 import Spinner from 'ink-spinner';
 import auth from '../../core/auth.js';
+import { partnerDashboardUrl } from '../../core/partnerDashboard.js';
 
 interface LoginViewProps {
   onComplete: () => void;
@@ -11,7 +12,7 @@ interface LoginViewProps {
 export const LoginView: React.FC<LoginViewProps> = ({ onComplete, onBack }) => {
   const [status, setStatus] = useState<'checking' | 'authenticated' | 'authenticating' | 'error'>('checking');
   const [error, setError] = useState<string | null>(null);
-  const [authUrl] = useState('https://partner.zid.sa/cli/authorized');
+  const [authUrl] = useState(`${partnerDashboardUrl()}/cli/authorized`);
 
   useEffect(() => {
     const checkAuth = async () => {

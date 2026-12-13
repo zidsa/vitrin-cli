@@ -710,7 +710,7 @@ vitrin
 ### Environment Variables
 
 - `VITRIN_API_URL` - API endpoint (default: https://api.zid.sa)
-- `VITRIN_PARTNER_URL` - Partner dashboard URL (default: https://partner.zid.sa)
+- `VITRIN_PARTNER_URL` - Partner dashboard URL (default: https://partners.zid.sa)
 - `LOG_LEVEL` - Logging level (debug, info, error)
 
 ### Debug Mode

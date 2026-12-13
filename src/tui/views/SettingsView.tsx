@@ -6,6 +6,7 @@ import { Divider } from '../components/Divider.js';
 import { promises as fs } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
+import { partnerDashboardUrl } from '../../core/partnerDashboard.js';
 
 interface SettingsViewProps {
   onSave: () => void;
@@ -104,7 +105,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSave, onBack }) =>
       category: 'API Configuration',
       items: [
         { label: 'API URL', value: process.env.VITRIN_API_URL || 'https://api.zid.sa', type: 'text', envVar: 'VITRIN_API_URL' },
-        { label: 'Partner URL', value: process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa', type: 'text', envVar: 'VITRIN_PARTNER_URL' },
+        { label: 'Partner URL', value: partnerDashboardUrl(), type: 'text', envVar: 'VITRIN_PARTNER_URL' },
         { label: 'Timeout', value: '30s', type: 'select', options: ['10s', '30s', '60s'] },
       ],
     },
@@ -118,7 +119,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSave, onBack }) =>
       const saved = await loadSettings();
       
       const apiUrl = saved.VITRIN_API_URL || process.env.VITRIN_API_URL || 'https://api.zid.sa';
-      const partnerUrl = saved.VITRIN_PARTNER_URL || process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa';
+      const partnerUrl = saved.VITRIN_PARTNER_URL || partnerDashboardUrl();
       
       setSettings(prev => {
         const newSettings = [...prev];

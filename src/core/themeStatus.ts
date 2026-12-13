@@ -1,3 +1,5 @@
+import { partnerDashboardUrl } from './partnerDashboard.js';
+
 export const THEME_VERSION_STATUSES = [
   'draft',
   'pending_review',
@@ -61,9 +63,6 @@ export const DRAFT_UPLOAD_NOTICE =
 
 export const REVIEW_LOCK_HINT =
   'Run `vitrin status --target draft` to withdraw the review request.';
-
-const partnerDashboardUrl = (): string =>
-  process.env.VITRIN_PARTNER_URL || 'https://partner.zid.sa';
 
 export const listingIncompleteHint = (): string =>
   `Complete the theme listing on the partners dashboard (${partnerDashboardUrl()}), ` +
