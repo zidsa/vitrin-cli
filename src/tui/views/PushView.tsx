@@ -518,7 +518,7 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
         {submitSteps.length > 0 && (
           <Box flexDirection="column" marginTop={1}>
             <Text color="yellow">{DRAFT_UPLOAD_NOTICE}</Text>
-            <Text>Submit it for review:</Text>
+            <Text>Submit it:</Text>
             {submitSteps.map(command => (
               <Text key={command} color="cyan">
                 {'  $ '}
@@ -630,9 +630,9 @@ export default function PushView({ onComplete, onBack }: PushViewProps) {
             {'  '}stay on the previous version so cached assets still match.
           </Text>
           <Text dimColor>
-            Either way the upload is a draft until Zid staff approve and
+            Either way the upload is a draft until you submit it and it
           </Text>
-          <Text dimColor>{'  '}publish it.</Text>
+          <Text dimColor>{'  '}is published.</Text>
           {latestVersion && (
             <Text dimColor>
               Current latest: <Text color="cyan">{latestVersion}</Text>

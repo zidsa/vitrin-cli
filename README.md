@@ -138,18 +138,26 @@ $ vitrin push --store 123456 --activate
 Theme ID: abc123
 Version: 1.0.0
 
-This upload is a draft. Stores keep the published version until you submit this one for review and Zid staff approve and publish it.
-Submit it for review:
+This upload is a draft. Stores keep the published version until you submit this one. Zid tests it first: an update that passes is published unless Zid reviews the theme by hand, and a new theme waits for Zid staff to review it.
+Submit it:
   $ vitrin status -v <version-id> --target pending_review
 ```
 
-#### Review before publishing
+#### Testing and review before publishing
 
-Every push is a draft. Nothing reaches stores until you submit the version for
-review (`vitrin status --target pending_review`) and Zid staff approve and
-publish it; partners cannot publish a version themselves. To change a version
-that is waiting for review, withdraw the request first with
-`vitrin status --target draft`, then push and submit again.
+Every push is a draft. Nothing reaches stores until you submit the version
+(`vitrin status --target pending_review`); partners cannot publish a version
+themselves. Zid runs the theme test on the submitted version first, while it
+is in `testing`:
+
+- If the test fails, the version goes back to draft and `vitrin status` lists
+  each file that failed and why. Fix them, push, and submit again.
+- If an update passes, Zid publishes it, unless Zid reviews the theme by hand.
+- A new theme, a theme Zid reviews by hand, and a version the test could not
+  check wait for Zid staff to review, approve and publish them.
+
+To change a version that is being tested or waiting for review, withdraw it
+first with `vitrin status --target draft`, then push and submit again.
 
 A submission is refused until the theme listing is complete: name, short
 description and description in Arabic and English, a cover image, at least
@@ -302,8 +310,8 @@ The TUI *Manage Themes* view now edits English and Arabic for both
 fields. Pressing `[E]` on a row cycles through `name (en)`,
 `name (ar)`, `description (en)`, `description (ar)`. Arabic fields are
 optional — empty values are dropped from the payload, so you can clear
-an Arabic translation by leaving the field blank. Saved changes are
-reviewed with your next version and go live when Zid staff publish it.
+an Arabic translation by leaving the field blank. Saved changes go live
+with your next version, once it is published.
 
 ### Local Theme Registry
 
@@ -534,7 +542,8 @@ vitrin status [options]
 Reads or changes the lifecycle status of a theme version. Defaults to the
 linked theme's latest version when no IDs are passed. The CLI knows the
 status state machine and only offers transitions the partner is allowed to
-make. Zid staff review, approve and publish versions.
+make. Submitting a draft runs Zid's theme test first; see
+[Testing and review before publishing](#testing-and-review-before-publishing).
 
 **Options:**
 - `-t, --theme <id>` - Theme ID (default: linked theme)
@@ -542,14 +551,15 @@ make. Zid staff review, approve and publish versions.
 - `-s, --target <status>` - Target status (skip the picker)
 - `-y, --yes` - Skip the confirmation prompt
 
-**Statuses:** `draft`, `pending_review`, `in_review`, `approved`, `rejected`,
-`published`, `deprecated`, `archived`.
+**Statuses:** `draft`, `testing`, `pending_review`, `in_review`, `approved`,
+`rejected`, `published`, `deprecated`, `archived`.
 
 **Partner-allowed transitions**:
 
 | From            | Allowed targets         |
 | --------------- | ----------------------- |
 | draft           | pending_review, archived|
+| testing         | draft (withdraw)        |
 | pending_review  | draft (withdraw)        |
 | in_review       | draft (withdraw)        |
 | approved        | archived                |
@@ -565,7 +575,7 @@ Current status: Draft (draft)
 Allowed transitions: pending_review, archived
 ? Move to: › Pending Review (pending_review)
 
-$ vitrin status --target pending_review --yes   # submit for review, no prompt
+$ vitrin status --target pending_review --yes   # submit, no prompt
 $ vitrin status --target draft                  # withdraw the review request
 $ vitrin status -v <version-id> -s archived     # archive a specific version
 ```

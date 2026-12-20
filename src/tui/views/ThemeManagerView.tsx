@@ -213,8 +213,8 @@ export const ThemeManagerView: React.FC<ThemeManagerViewProps> = ({
       await apiService.updateTheme(selectedTheme.id, payload);
 
       setMessage(
-        `✅ Saved "${editValues.name_en}". Name and description changes are ` +
-          'reviewed with your next version and go live when Zid staff publish it.'
+        `✅ Saved "${editValues.name_en}". Name and description changes go ` +
+          'live with your next version, once it is published.'
       );
       setMode('success');
     } catch (err: any) {
