@@ -2,6 +2,7 @@ import { partnerDashboardUrl } from './partnerDashboard.js';
 
 export const THEME_VERSION_STATUSES = [
   'draft',
+  'testing',
   'pending_review',
   'in_review',
   'approved',
@@ -15,6 +16,7 @@ export type ThemeVersionStatus = (typeof THEME_VERSION_STATUSES)[number];
 
 export const STATUS_LABELS: Record<ThemeVersionStatus, string> = {
   draft: 'Draft',
+  testing: 'Testing',
   pending_review: 'Pending Review',
   in_review: 'In Review',
   approved: 'Approved',
@@ -24,11 +26,15 @@ export const STATUS_LABELS: Record<ThemeVersionStatus, string> = {
   archived: 'Archived',
 };
 
+// A draft is submitted by asking for `pending_review`. Zid tests it first
+// (`testing`), then moves it on itself: back to draft with `test_errors` when
+// the test fails, published when an update passes, otherwise to review.
 export const ALLOWED_STATUS_TRANSITIONS: Record<
   ThemeVersionStatus,
   ThemeVersionStatus[]
 > = {
   draft: ['pending_review', 'archived'],
+  testing: ['draft'],
   pending_review: ['draft', 'in_review'],
   in_review: ['draft', 'approved', 'rejected'],
   approved: ['published', 'rejected', 'archived'],
@@ -59,7 +65,13 @@ export const CHANGELOG_EDITABLE_STATUSES: ThemeVersionStatus[] = [
 
 export const DRAFT_UPLOAD_NOTICE =
   'This upload is a draft. Stores keep the published version until you ' +
-  'submit this one for review and Zid staff approve and publish it.';
+  'submit this one. Zid tests it first: an update that passes is published ' +
+  'unless Zid reviews the theme by hand, and a new theme waits for Zid staff ' +
+  'to review it.';
+
+export const TESTING_NOTICE =
+  'Zid is testing this version. Run `vitrin status` in a few minutes to see ' +
+  'how it went: a failed test sends it back to draft with the files to fix.';
 
 export const REVIEW_LOCK_HINT =
   'Run `vitrin status --target draft` to withdraw the review request.';
@@ -129,6 +141,27 @@ export function rejectionLines(
     );
   }
   return lines;
+}
+
+/** A file the version's last theme test failed on, as the API sends it until the version is next submitted. */
+export interface ThemeTestError {
+  file: string;
+  missing: boolean;
+  message: string | null;
+}
+
+/** Which files the version's last theme test failed on, and why. */
+export function testErrorLines(
+  errors: ThemeTestError[] | null | undefined
+): string[] {
+  if (!errors) return [];
+  return [
+    'The last theme test failed. Fix these files, then submit again:',
+    ...errors.map(
+      error =>
+        `  • ${error.file}: ${error.missing ? 'the file is missing' : (error.message ?? 'failed the check')}`
+    ),
+  ];
 }
 
 export interface PartnerTransitionInfo {

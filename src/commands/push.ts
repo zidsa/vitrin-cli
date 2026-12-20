@@ -385,7 +385,7 @@ async function pushTheme(options: PushOptions): Promise<void> {
     );
     if (submitSteps.length > 0) {
       console.log(chalk.yellow(`\n${DRAFT_UPLOAD_NOTICE}`));
-      console.log('Submit it for review:');
+      console.log('Submit it:');
       for (const step of submitSteps) {
         console.log(chalk.cyan(`  $ ${step}`));
       }
@@ -408,7 +408,7 @@ const pushCommand = new Command('push')
   .option('--changelog-ar <text>', 'Version changelog (Arabic)')
   .option(
     '-n, --new-version',
-    "Create a new theme version instead of updating the latest one. Use when assets paths have changed and cached assets in users' browsers would break compatibility. Omit for quick template patches and bugfixes. Either way the upload is a draft until Zid staff approve and publish it."
+    "Create a new theme version instead of updating the latest one. Use when assets paths have changed and cached assets in users' browsers would break compatibility. Omit for quick template patches and bugfixes. Either way the upload is a draft until you submit it and it is published."
   )
   .option(
     '-b, --bump <kind>',
@@ -447,10 +447,11 @@ When to use --new-version:
     Existing installs stay on the older version until they explicitly update,
     so cached-asset clients keep matching templates.
 
-Review:
-  Every push is a draft. Nothing reaches stores until you submit it for review
-  and Zid staff approve and publish it:
+Submitting:
+  Every push is a draft. Nothing reaches stores until you submit it:
     $ vitrin status --target pending_review
+  Zid tests it first. An update that passes is published, unless Zid reviews
+  the theme by hand; a new theme waits for Zid staff to review it.
 
 Examples:
   $ vitrin push                            # patch the latest version's draft

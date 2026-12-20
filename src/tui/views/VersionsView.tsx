@@ -45,6 +45,7 @@ function statusColor(status: ThemeVersionStatus): string {
       return 'green';
     case 'draft':
       return 'yellow';
+    case 'testing':
     case 'pending_review':
     case 'in_review':
       return 'magenta';
