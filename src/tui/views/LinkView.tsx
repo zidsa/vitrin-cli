@@ -10,6 +10,7 @@ import { ThemeManager, ThemeConfig } from '../../core/theme.js';
 import type { ThemeType } from '../../types/index.js';
 import api from '../../core/api.js';
 import logger from '../../utils/logger.js';
+import { themeTypeLabel } from '../../utils/themeType.js';
 
 interface LinkViewProps {
   themePath: string;
@@ -423,7 +424,7 @@ export const LinkView: React.FC<LinkViewProps> = ({
   if (step === 'link-input') {
     if (showThemesList && themes.length > 0) {
       const themeItems = themes.map(theme => ({
-        label: `${theme.name} (${theme.id})`,
+        label: `${theme.name} [${themeTypeLabel(theme.type)}] (${theme.id})`,
         value: theme.id,
       }));
 

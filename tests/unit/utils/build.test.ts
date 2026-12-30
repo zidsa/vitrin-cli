@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync, rmSync, existsSync, statSync } from 'fs';
 import { join } from 'path';
 import buildService from '../../../src/utils/build';
 import { REQUIRED_THEME_FILES } from '../../../src/utils/themeValidation';
+import { THEME_TYPES } from '../../../src/types/index';
 import { TEST_THEME_DIR } from '../../setup';
 
 // The logger imports chalk, which is ESM-only and this Jest setup cannot load.
@@ -45,6 +46,28 @@ describe('BuildService', () => {
       expect(await buildService.validateThemeStructure(TEST_THEME_DIR)).toBe(
         true
       );
+    });
+
+    it('lists ngo among the supported theme types', () => {
+      expect(THEME_TYPES).toContain('ngo');
+    });
+
+    it('validates an ngo theme with the standard theme files', async () => {
+      expect(
+        await buildService.validateThemeStructure(TEST_THEME_DIR, 'ngo')
+      ).toBe(true);
+    });
+
+    it('requires the standard theme files for an ngo theme', async () => {
+      rmSync(join(TEST_THEME_DIR, 'header.jinja'));
+
+      const result = await buildService.validateThemeStructureDetailed(
+        TEST_THEME_DIR,
+        'ngo'
+      );
+
+      expect(result.valid).toBe(false);
+      expect(result.missing).toEqual(['header.jinja']);
     });
 
     it.each(REQUIRED_THEME_FILES)(

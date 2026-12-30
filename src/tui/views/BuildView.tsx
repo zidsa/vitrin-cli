@@ -4,6 +4,7 @@ import Spinner from 'ink-spinner';
 import { ProgressBar } from '../components/ProgressBar.js';
 import buildService from '../../utils/build.js';
 import { ThemeManager } from '../../core/theme.js';
+import { themeTypeLabel } from '../../utils/themeType.js';
 
 interface BuildViewProps {
   themePath: string;
@@ -58,7 +59,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
 
         updateStep(0, 'running');
         const { type } = await new ThemeManager(themePath).getConfig();
-        setProjectLabel(type === 'product_landing_page' ? 'Product Landing Page' : 'Theme');
+        setProjectLabel(themeTypeLabel(type));
         const validation = await buildService.validateThemeStructureDetailed(
           themePath,
           type

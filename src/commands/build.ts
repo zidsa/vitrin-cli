@@ -4,17 +4,22 @@ import logger from '../utils/logger.js';
 import buildService from '../utils/build.js';
 import { ThemeManager } from '../core/theme.js';
 import type { BuildOptions } from '../types/index.js';
+import { themeTypeLabel, themeTypeLabelLower } from '../utils/themeType.js';
 
 const buildCommand = new Command('build')
-  .description('Build a theme or product landing page package')
-  .argument('[path]', 'Path to theme or product landing page directory', '.')
+  .description('Build a theme, NGO theme or product landing page package')
+  .argument(
+    '[path]',
+    'Path to theme, NGO theme or product landing page directory',
+    '.'
+  )
   .option('-n, --name <name>', 'Name for the build output')
   .option('-o, --output <path>', 'Output directory for the build')
   .option('-c, --compression <level>', 'Compression level (0-9)', '9')
   .option('-e, --exclude <patterns...>', 'Exclude patterns')
   .option(
     '--validate',
-    'Validate theme or product landing page structure before building'
+    'Validate theme, NGO theme or product landing page structure before building'
   )
   .action(async (themePath: string, options) => {
     try {
@@ -22,14 +27,14 @@ const buildCommand = new Command('build')
       const buildName =
         (options.name as string | undefined) || basename(resolvedPath);
       const { type } = await new ThemeManager(resolvedPath).getConfig();
-      const projectLabel =
-        type === 'product_landing_page' ? 'Product landing page' : 'Theme';
+      const projectLabel = themeTypeLabel(type);
+      const projectLabelLower = themeTypeLabelLower(type);
 
-      logger.info(`Building ${projectLabel.toLowerCase()}: ${buildName}`);
+      logger.info(`Building ${projectLabelLower}: ${buildName}`);
       logger.info(`Source path: ${resolvedPath}`);
 
       if (options.validate) {
-        logger.loading(`Validating ${projectLabel.toLowerCase()} structure...`);
+        logger.loading(`Validating ${projectLabelLower} structure...`);
         const isValid = await buildService.validateThemeStructure(
           resolvedPath,
           type
@@ -41,7 +46,7 @@ const buildCommand = new Command('build')
         logger.success(`${projectLabel} structure is valid`);
       }
 
-      logger.loading(`Compiling ${projectLabel.toLowerCase()} assets...`);
+      logger.loading(`Compiling ${projectLabelLower} assets...`);
       const assetResult = await buildService.runAssetBuild(resolvedPath, line =>
         logger.info(`  ${line}`)
       );

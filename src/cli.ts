@@ -137,7 +137,7 @@ program.on('--help', () => {
   console.log('');
   console.log('Development:');
   console.log(
-    '  $ vitrin build              Build theme or product landing page package'
+    '  $ vitrin build              Build theme, NGO theme or product landing page package'
   );
   console.log('  $ vitrin preview            Preview on dev store');
   console.log('');

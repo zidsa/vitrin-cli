@@ -10,6 +10,7 @@ import {
   TEMPLATE_REPO_URL,
 } from '../../utils/createTheme.js';
 import type { ThemeType } from '../../types/index.js';
+import { themeTypeLabel, themeTypeLabelLower } from '../../utils/themeType.js';
 
 interface NewThemeViewProps {
   themeType?: ThemeType | undefined;
@@ -33,7 +34,9 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
   onBack,
 }) => {
   const isLandingPage = themeType === 'product_landing_page';
-  const projectLabel = isLandingPage ? 'Product Landing Page' : 'Theme';
+  const isNgo = themeType === 'ngo';
+  const projectLabel = themeTypeLabel(themeType);
+  const projectLabelLower = themeTypeLabelLower(themeType);
   const [step, setStep] = useState<Step>('mode');
   const [mode, setMode] = useState<Mode>('clone');
   const [themeName, setThemeName] = useState('');
@@ -152,7 +155,9 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
         onComplete(themeName, resolvedPath);
       }, 2500);
     } catch (err) {
-      setError(`Failed to register ${projectLabel.toLowerCase()}: ${(err as Error).message}`);
+      setError(
+        `Failed to register ${projectLabelLower}: ${(err as Error).message}`
+      );
       setStep('path-existing');
     }
   };
@@ -170,13 +175,21 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
           <Text color="cyan" bold>
             {isLandingPage
               ? '🛬 Register Product Landing Page'
-              : '✨ Create New Theme'}
+              : isNgo
+                ? '🤝 Create NGO Theme'
+                : '✨ Create New Theme'}
           </Text>
         </Box>
 
         {step === 'mode' && (
           <Box flexDirection="column">
-            <Text>{isLandingPage ? 'Register an existing Product Landing Page directory.' : 'How would you like to start your theme?'}</Text>
+            <Text>
+              {isLandingPage
+                ? 'Register an existing Product Landing Page directory.'
+                : isNgo
+                  ? 'How would you like to start your NGO theme?'
+                  : 'How would you like to start your theme?'}
+            </Text>
             <Box marginTop={1}>
               <SelectInput
                 items={[
@@ -262,12 +275,20 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
 
         {step === 'name-existing' && (
           <Box flexDirection="column">
-            <Text>Give this {projectLabel.toLowerCase()} a name (used as a label):</Text>
+            <Text>
+              Give this {projectLabelLower} a name (used as a label):
+            </Text>
             <Box marginTop={1}>
               <TextInput
                 value={themeName}
                 onChange={setThemeName}
-                placeholder={isLandingPage ? 'my-product-landing-page' : 'my-existing-theme'}
+                placeholder={
+                  isLandingPage
+                    ? 'my-product-landing-page'
+                    : isNgo
+                      ? 'my-ngo-theme'
+                      : 'my-existing-theme'
+                }
               />
             </Box>
             {error && (
@@ -283,7 +304,7 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
 
         {step === 'path-existing' && (
           <Box flexDirection="column">
-            <Text>Path to the existing {projectLabel.toLowerCase()} directory:</Text>
+            <Text>Path to the existing {projectLabelLower} directory:</Text>
             <Box marginTop={1}>
               <TextInput
                 value={existingPath}
@@ -301,7 +322,8 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
                 </Text>
               </Text>
               <Text dimColor>
-                A .vitrin/theme.json will be written there to track this {projectLabel.toLowerCase()}.
+                A .vitrin/theme.json will be written there to track this{' '}
+                {projectLabelLower}.
               </Text>
             </Box>
             {error && (
@@ -346,7 +368,7 @@ export const NewThemeView: React.FC<NewThemeViewProps> = ({
               <Text dimColor> 1. vitrin build</Text>
               <Text dimColor> 2. vitrin push</Text>
               <Box marginTop={1}>
-                <Text color="cyan">Selecting {projectLabel.toLowerCase()}...</Text>
+                <Text color="cyan">Selecting {projectLabelLower}...</Text>
               </Box>
             </Box>
           </Box>

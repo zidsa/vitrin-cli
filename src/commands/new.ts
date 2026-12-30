@@ -1,16 +1,18 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import logger from '../utils/logger.js';
+import { THEME_TYPES, type ThemeType } from '../types/index.js';
 import {
   createThemeFromTemplate,
   registerExistingTheme,
   TEMPLATE_REPO_URL,
 } from '../utils/createTheme.js';
+import { themeTypeLabel, themeTypeLabelLower } from '../utils/themeType.js';
 
 const newCommand = new Command('new')
   .description('Create a theme or register an existing project')
   .argument(
     '<theme-name>',
-    'Theme or product landing page name (lowercase, hyphens)'
+    'Theme, NGO theme or product landing page name (lowercase, hyphens)'
   )
   .option('-d, --directory <dir>', 'Target directory for the new theme')
   .option(
@@ -18,18 +20,27 @@ const newCommand = new Command('new')
     'Use an existing local directory instead of cloning the template'
   )
   .option('--no-git', 'Skip git initialization (only when cloning template)')
-  .option(
-    '--landing',
-    'Register a product landing page (layout.jinja + templates/landing.jinja)'
+  .addOption(
+    new Option(
+      '-t, --type <type>',
+      'Project type: theme, product_landing_page or ngo'
+    ).choices([...THEME_TYPES])
+  )
+  .addOption(
+    new Option(
+      '--landing',
+      'Register a product landing page (layout.jinja + templates/landing.jinja)'
+    ).conflicts('type')
   )
   .action(async (themeName: string, options) => {
-    const type = options.landing ? 'product_landing_page' : undefined;
-    const projectLabel = options.landing ? 'Product landing page' : 'Theme';
+    const type: ThemeType | undefined =
+      (options.type as ThemeType | undefined) ??
+      (options.landing ? 'product_landing_page' : undefined);
+    const projectLabel = themeTypeLabel(type);
+    const projectLabelLower = themeTypeLabelLower(type);
     try {
       if (options.fromExisting) {
-        logger.info(
-          `Registering existing ${projectLabel.toLowerCase()}: ${themeName}`
-        );
+        logger.info(`Registering existing ${projectLabelLower}: ${themeName}`);
         logger.info(`Source directory: ${options.fromExisting}`);
 
         const resolvedPath = await registerExistingTheme({
@@ -52,7 +63,7 @@ const newCommand = new Command('new')
 
       const targetDir = options.directory || themeName;
 
-      logger.info(`Creating new theme: ${themeName}`);
+      logger.info(`Creating new ${projectLabelLower}: ${themeName}`);
       logger.info(`Target directory: ${targetDir}`);
       logger.info(`Template will be cloned from: ${TEMPLATE_REPO_URL}`);
 
@@ -71,10 +82,7 @@ const newCommand = new Command('new')
       logger.info(`  cd ${targetDir}`);
       logger.info(`  vitrin push  # Push to Zid`);
     } catch (error) {
-      logger.error(
-        `Failed to create ${projectLabel.toLowerCase()}:`,
-        error as Error
-      );
+      logger.error(`Failed to create ${projectLabelLower}:`, error as Error);
       process.exit(1);
     }
   });
@@ -89,6 +97,8 @@ Examples:
   $ vitrin new my-theme --from-existing ./src    Register an existing directory
   $ vitrin new my-page --landing --from-existing ./src
                                                  Register a product landing page
+  $ vitrin new my-ngo --type ngo --from-existing ./src
+                                                 Register an NGO theme
 
 Notes:
   Cloning fetches the official template from:

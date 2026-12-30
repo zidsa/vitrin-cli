@@ -8,6 +8,7 @@ import { View } from '../App.js';
 import { ThemeManager } from '../../core/theme.js';
 import auth from '../../core/auth.js';
 import { getVersion } from '../../utils/getVersion.js';
+import { themeTypeLabel } from '../../utils/themeType.js';
 
 interface DashboardProps {
   isAuthenticated: boolean;
@@ -18,7 +19,7 @@ interface DashboardProps {
 
 interface MenuItem {
   label: string;
-  value: View | 'landing-new' | 'activate' | 'link' | 'switch' | 'translations' | 'auth' | 'report-issues' | 'theme-editor' | 'exit';
+  value: View | 'landing-new' | 'ngo-new' | 'activate' | 'link' | 'switch' | 'translations' | 'auth' | 'report-issues' | 'theme-editor' | 'exit';
   key: string;
   requiresAuth?: boolean;
   requiresTheme?: boolean;
@@ -108,6 +109,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const isLinked = !!themeConfig?.id;
   const isLandingPage = themeConfig?.type === 'product_landing_page';
+  const isNgo = themeConfig?.type === 'ngo';
+  const projectLabel = themeTypeLabel(themeConfig?.type);
   const linkedThemeName =
     typeof themeConfig?.name === 'object'
       ? themeConfig.name.en
@@ -115,9 +118,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const menuItems: MenuItem[] = [
     { label: '✨ Create New Theme', value: 'new', key: '1' },
+    { label: '🤝 Create NGO Theme', value: 'ngo-new', key: 'n' },
     { label: '🛬 Register Product Landing Page', value: 'landing-new', key: 'l' },
     { label: '🚀 Push to Zid', value: 'push', key: '2', requiresTheme: true },
-    { label: isLandingPage ? '🔨 Build Product Landing Page' : '🔨 Build Theme', value: 'build', key: '3', requiresTheme: true },
+    { label: `🔨 Build ${projectLabel}`, value: 'build', key: '3', requiresTheme: true },
     { label: '👁️ Preview on Store', value: 'preview', key: '4', requiresAuth: true, requiresTheme: true },
     { label: '🎯 Activate Theme', value: 'activate', key: '5', requiresAuth: true, requiresTheme: true, hiddenForLandingPage: true },
     {
@@ -172,12 +176,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   });
 
-  const handleSelect = (item: { value: View | 'new' | 'landing-new' | 'push' | 'activate' | 'link' | 'switch' | 'translations' | 'auth' | 'report-issues' | 'theme-editor' | 'exit' }) => {
+  const handleSelect = (item: { value: View | 'new' | 'landing-new' | 'ngo-new' | 'push' | 'activate' | 'link' | 'switch' | 'translations' | 'auth' | 'report-issues' | 'theme-editor' | 'exit' }) => {
     if (item.value === 'exit') {
       process.exit(0);
-    } else if (item.value === 'new' || item.value === 'landing-new') {
+    } else if (
+      item.value === 'new' ||
+      item.value === 'landing-new' ||
+      item.value === 'ngo-new'
+    ) {
       onNavigate('new', {
-        newThemeType: item.value === 'landing-new' ? 'product_landing_page' : undefined,
+        newThemeType:
+          item.value === 'landing-new'
+            ? 'product_landing_page'
+            : item.value === 'ngo-new'
+              ? 'ngo'
+              : undefined,
       });
     } else if (item.value === 'versions' && themeConfig?.id) {
       onNavigate('versions' as View, {
@@ -199,14 +212,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {currentTheme ? (
           <>
             <Text>
-              <Text color="cyan">📁 {isLandingPage ? 'Product Landing Page' : 'Theme'}:</Text> {currentTheme}
+              <Text color="cyan">📁 {projectLabel}:</Text> {currentTheme}
             </Text>
             {currentThemePath && (
               <Text dimColor>   Path: {currentThemePath}</Text>
             )}
-            {isLandingPage && (
+            {(isLandingPage || isNgo) && (
               <Text>
-                <Text color="cyan">🛬 Type:</Text> Product landing page
+                <Text color="cyan">{isNgo ? '🤝' : '🛬'} Type:</Text>{' '}
+                {projectLabel}
               </Text>
             )}
             {themeConfig?.id ? (
@@ -247,7 +261,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {knownThemeCount} registered project{knownThemeCount === 1 ? '' : 's'} — use 'Select Project' to open one.
               </Text>
             ) : (
-              <Text dimColor>Create a theme or register an existing Product Landing Page to get started.</Text>
+              <Text dimColor>
+                Create a theme or register an existing NGO Theme or Product
+                Landing Page to get started.
+              </Text>
             )}
           </>
         )}

@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import logger from './logger.js';
 import { ThemeManager } from '../core/theme.js';
 import type { ThemeType } from '../types/index.js';
+import { themeTypeLabel, themeTypeLabelLower } from './themeType.js';
 
 export const TEMPLATE_REPO_URL = 'https://github.com/zidsa/growth-theme';
 export const TEMPLATE_REPO_GIT = `${TEMPLATE_REPO_URL}.git`;
@@ -228,7 +229,7 @@ export async function registerExistingTheme(
 
   if (type && existing.id && existing.type !== type) {
     throw new Error(
-      `${basename(resolvedPath)} is linked to theme ${existing.id}, which is not a product landing page. Run "vitrin link" in it to unlink first.`
+      `${basename(resolvedPath)} is linked to theme ${existing.id} as ${themeTypeLabel(existing.type)}, not ${themeTypeLabel(type)}. Run "vitrin link" in it to unlink first.`
     );
   }
 
@@ -240,7 +241,7 @@ export async function registerExistingTheme(
   });
 
   log(
-    `Registered ${(type || existing.type) === 'product_landing_page' ? 'product landing page' : 'theme'} at ${resolvedPath}`
+    `Registered ${themeTypeLabelLower(type || existing.type)} at ${resolvedPath}`
   );
   return resolvedPath;
 }
