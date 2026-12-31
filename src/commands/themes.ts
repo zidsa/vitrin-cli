@@ -1,4 +1,5 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
+import { THEME_TYPES } from '../types/index.js';
 import logger from '../utils/logger.js';
 import auth from '../core/auth.js';
 import apiService from '../core/api.js';
@@ -10,9 +11,11 @@ const themesCommand = new Command('themes')
     new Command('list')
       .description('List all themes from server')
       .option('-s, --search <term>', 'Search themes by name')
-      .option(
-        '--type <type>',
-        'Filter by theme type: theme (default) or product_landing_page'
+      .addOption(
+        new Option(
+          '--type <type>',
+          'Filter by theme type: theme (default), product_landing_page or ngo'
+        ).choices([...THEME_TYPES])
       )
       .action(async options => {
         try {

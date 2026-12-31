@@ -42,6 +42,7 @@ vitrin presets <list|show|create|update|delete|upload-image>
 
 **Options for themes list:**
 - `-s, --search <term>` - Search themes by name
+- `--type <type>` - Filter by theme type: `theme` (default), `product_landing_page` or `ngo`
 
 **Options for themes delete:**
 - `-f, --force` - Skip confirmation
@@ -82,7 +83,12 @@ into the new directory.
   you already have as a Vitrin theme. Writes `.vitrin/theme.json` and a
   global-registry entry in place, without copying or modifying your files.
   Useful for adopting an existing repo or an unzipped template under Vitrin.
+- `-t, --type <type>` — Project type: `theme` (default), `product_landing_page` or `ngo`
+- `--landing` — Shorthand for `--type product_landing_page` (layout.jinja + templates/landing.jinja)
 - `--no-git` — Skip `git init` (only relevant on the clone path)
+
+NGO themes use the standard theme files and workflow; the type is stored in
+`.vitrin/theme.json` and sent when the theme is created on Zid.
 
 **Example — clone the default template:**
 ```
@@ -327,13 +333,14 @@ with their type, `🔗` for linked projects, and `·` for local-only projects. C
 vitrin build [path] [options]
 ```
 
-Builds a theme or product landing page into a distributable `.zip` package. The project
-type is read from `.vitrin/theme.json`.
+Builds a theme (including NGO themes) or product landing page into a distributable `.zip`
+package. The project type is read from `.vitrin/theme.json`.
 
 **Pipeline:**
-1. Validate structure (with `--validate`, or always in the TUI). Themes require
-   `layout.jinja`, `header.jinja`, `footer.jinja`, and `templates/home.jinja`;
-   product landing pages require `layout.jinja` and `templates/landing.jinja`. On failure,
+1. Validate structure (with `--validate`, or always in the TUI). Themes and NGO
+   themes require `layout.jinja`, `header.jinja`, `footer.jinja`, and
+   `templates/home.jinja`; product landing pages require `layout.jinja` and
+   `templates/landing.jinja`. On failure,
    reports the resolved path and missing files so you can confirm the build is
    looking at the right directory.
 2. **Compile theme assets.** If `package.json` declares a `build` script
@@ -421,6 +428,7 @@ vitrin build <path> --validate
 vitrin push
 vitrin preview [store-id]
 vitrin themes list --type product_landing_page
+vitrin themes list --type ngo
 ```
 
 A product landing page renders a single product at `/l/<slug>` and needs

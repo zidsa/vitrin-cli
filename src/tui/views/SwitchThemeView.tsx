@@ -5,6 +5,7 @@ import Spinner from 'ink-spinner';
 import { basename } from 'path';
 import { Divider } from '../components/Divider.js';
 import { ThemeManager, ThemeConfig } from '../../core/theme.js';
+import { themeTypeLabel } from '../../utils/themeType.js';
 
 interface SwitchThemeViewProps {
   currentThemePath: string;
@@ -112,7 +113,8 @@ export const SwitchThemeView: React.FC<SwitchThemeViewProps> = ({
         <Divider />
         <Box marginTop={1} flexDirection="column">
           <Text color="yellow">
-            No registered projects yet. Create a theme or register a Product Landing Page.
+            No registered projects yet. Create a theme or register an NGO Theme
+            or Product Landing Page.
           </Text>
           <Text dimColor>Stored at ~/.vitrin/themes.json</Text>
         </Box>
@@ -129,7 +131,7 @@ export const SwitchThemeView: React.FC<SwitchThemeViewProps> = ({
         ? (theme.name as any).en
         : theme.name || basename(theme.path);
     const linked = theme.id ? '🔗' : '·';
-    const type = theme.type === 'product_landing_page' ? 'Product Landing Page' : 'Theme';
+    const type = themeTypeLabel(theme.type);
     const current = theme.path === currentThemePath ? ' (current)' : '';
     return {
       label: `${linked} ${name} [${type}] — ${theme.path}${current}`,
@@ -146,7 +148,7 @@ export const SwitchThemeView: React.FC<SwitchThemeViewProps> = ({
       <Divider />
       <Box marginTop={1} flexDirection="column">
         <Text>
-          Select a theme or Product Landing Page to work on.
+          Select a theme, NGO Theme or Product Landing Page to work on.
         </Text>
         <Text dimColor>
           🔗 = linked to a Zid theme · · = local only (not pushed yet)

@@ -5,7 +5,9 @@ export interface Partner {
   access_token?: string;
 }
 
-export type ThemeType = 'theme' | 'product_landing_page';
+export const THEME_TYPES = ['theme', 'product_landing_page', 'ngo'] as const;
+
+export type ThemeType = (typeof THEME_TYPES)[number];
 
 export interface Theme {
   id: string;
