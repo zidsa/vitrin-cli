@@ -11,7 +11,10 @@ import {
   THEME_VERSION_STATUSES,
   getPartnerAllowedTransitions,
   isThemeVersionStatus,
+  TESTING_NOTICE,
   rejectionLines,
+  testErrorLines,
+  type ThemeTestError,
   type ThemeVersionRejection,
   type ThemeVersionStatus,
 } from '../core/themeStatus.js';
@@ -41,6 +44,7 @@ interface ResolvedVersion {
   status: ThemeVersionStatus;
   version: string;
   rejection: ThemeVersionRejection | null;
+  test_errors: ThemeTestError[] | null;
 }
 
 async function resolveVersion(
@@ -59,13 +63,15 @@ async function resolveVersion(
     versionId = latest.id as string;
   }
 
-  // Only the single version carries its last rejection, not the list.
+  // Only the single version carries its last rejection and test errors, not
+  // the list.
   const v = (await api.getThemeVersion(themeId, versionId)) as ResolvedVersion;
   return {
     id: v.id,
     status: v.status,
     version: v.version,
     rejection: v.rejection ?? null,
+    test_errors: v.test_errors ?? null,
   };
 }
 
@@ -140,6 +146,9 @@ const statusCommand = new Command('status')
       for (const line of rejectionLines(version.rejection)) {
         logger.warn(line);
       }
+      for (const line of testErrorLines(version.test_errors)) {
+        logger.warn(line);
+      }
 
       if (info.partnerBlocked) {
         logger.warn(info.reason ?? 'No transitions allowed.');
@@ -178,15 +187,18 @@ const statusCommand = new Command('status')
       }
 
       logger.loading('Updating status...');
-      const updated = await api.updateThemeVersionStatus(
+      const updated = (await api.updateThemeVersionStatus(
         themeId,
         version.id,
         target
-      );
+      )) as { status: string };
 
       logger.success(
         `✅ Status updated: ${STATUS_LABELS[version.status]} → ${STATUS_LABELS[updated.status as ThemeVersionStatus] ?? updated.status}`
       );
+      if (updated.status === 'testing') {
+        logger.info(TESTING_NOTICE);
+      }
     } catch (error) {
       logger.error('Status change failed:', error as Error);
       process.exit(1);
@@ -197,11 +209,12 @@ statusCommand.addHelpText(
   'after',
   `
 Statuses:
-  draft, pending_review, in_review, approved, rejected,
+  draft, testing, pending_review, in_review, approved, rejected,
   published, deprecated, archived
 
-Partner-allowed transitions (Zid staff make the others):
+Partner-allowed transitions (Zid makes the others):
   draft           → pending_review, archived
+  testing         → draft        (withdraw the submission)
   pending_review  → draft        (withdraw the review request)
   in_review       → draft        (withdraw the review request)
   approved        → archived
@@ -209,9 +222,13 @@ Partner-allowed transitions (Zid staff make the others):
   published       → deprecated
   archived        → draft
 
-Zid staff review, approve and publish versions. Partners cannot change the
-status of a deprecated version. The CLI shows the allowed targets for the
-current state and validates the transition before calling the API.
+Submitting a draft (--target pending_review) runs Zid's theme test first, while
+the version is in testing. A failed test sends it back to draft, and
+\`vitrin status\` lists the files to fix. An update that passes is published,
+unless Zid reviews the theme by hand; a new theme waits for Zid staff to
+review, approve and publish it. Partners cannot change the status of a
+deprecated version. The CLI shows the allowed targets for the current state
+and validates the transition before calling the API.
 
 Before you submit, complete the theme listing on the partners dashboard: name,
 short description and description in Arabic and English, a cover image, at
@@ -219,7 +236,7 @@ least one gallery image and a support email.
 
 Examples:
   $ vitrin status                              # interactive: shows current + allowed
-  $ vitrin status --target pending_review      # submit latest draft for review
+  $ vitrin status --target pending_review      # submit the latest draft
   $ vitrin status --target draft               # withdraw the review request
   $ vitrin status -v <version-id> -s archived  # archive a specific version
 `

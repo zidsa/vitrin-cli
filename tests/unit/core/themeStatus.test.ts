@@ -6,6 +6,7 @@ import {
   hasListingIssues,
   rejectionLines,
   submitForReviewSteps,
+  testErrorLines,
 } from '../../../src/core/themeStatus';
 
 describe('getPartnerAllowedTransitions', () => {
@@ -24,7 +25,7 @@ describe('getPartnerAllowedTransitions', () => {
     ]);
   });
 
-  it.each(['pending_review', 'in_review'] as const)(
+  it.each(['testing', 'pending_review', 'in_review'] as const)(
     'lets a partner withdraw a %s version back to draft',
     status => {
       const info = getPartnerAllowedTransitions(status);
@@ -140,6 +141,32 @@ describe('rejectionLines', () => {
       'Last rejection (2026-12-13): The cover image is a placeholder.',
       '  • assets: Compress the images.',
       '  • Scripts',
+    ]);
+  });
+});
+
+describe('testErrorLines', () => {
+  it('shows nothing for a version whose last test did not fail', () => {
+    expect(testErrorLines(null)).toEqual([]);
+    expect(testErrorLines(undefined)).toEqual([]);
+  });
+
+  it('lists each failing file with why it failed', () => {
+    expect(
+      testErrorLines([
+        {
+          file: 'templates/product.jinja',
+          missing: false,
+          message: "'price' is not defined",
+        },
+        { file: 'templates/cart.jinja', missing: true, message: null },
+        { file: 'templates/home.jinja', missing: false, message: null },
+      ])
+    ).toEqual([
+      'The last theme test failed. Fix these files, then submit again:',
+      "  • templates/product.jinja: 'price' is not defined",
+      '  • templates/cart.jinja: the file is missing',
+      '  • templates/home.jinja: failed the check',
     ]);
   });
 });

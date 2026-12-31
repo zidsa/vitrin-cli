@@ -150,7 +150,7 @@ const updateCommand = new Command('update')
 
       if (options.publish) {
         logger.warn(
-          '--publish is ignored: Zid staff publish theme versions after review.'
+          '--publish is ignored: submit the version, and Zid publishes it after its test or review.'
         );
       }
       // Zid may reuse the latest version, so it can come back rejected, or
@@ -166,7 +166,7 @@ const updateCommand = new Command('update')
       logger.info(`Theme version is in ${statusLabel.toLowerCase()} status.`);
       if (submitSteps.length > 0) {
         logger.info(
-          'Zid staff publish it after you submit it for review and they approve it. Submit it with:'
+          'Zid tests it after you submit it, then publishes it or sends it to review. Submit it with:'
         );
         for (const step of submitSteps) {
           logger.info(`  $ ${step}`);
@@ -205,9 +205,9 @@ Examples:
 Note:
   - Version should follow semantic versioning (e.g., 1.0.0, 1.0.1, 2.0.0)
   - Changelog is required to describe what changed in this version
-  - Versions are created as drafts. Submit the latest for review with
-    "vitrin status -t <theme-id> --target pending_review"; Zid staff publish
-    it after approving it
+  - Versions are created as drafts. Submit the latest with
+    "vitrin status -t <theme-id> --target pending_review"; Zid tests it, then
+    publishes it or sends it to review
   - If no built theme is found, it will be built automatically
 `
 );

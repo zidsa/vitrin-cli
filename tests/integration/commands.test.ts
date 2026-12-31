@@ -120,6 +120,40 @@ describe('CLI Commands Integration', () => {
           rejected_at: '2026-12-13T12:18:08.429679Z',
         },
       },
+      // A version Zid is testing.
+      '/v2/themes/theme-2/versions/?page_size=1': {
+        results: [{ id: 'version-2', status: 'testing', version: '1.0.2' }],
+      },
+      '/v2/themes/theme-2/versions/version-2/': {
+        id: 'version-2',
+        status: 'testing',
+        version: '1.0.2',
+        rejection: null,
+        test_errors: null,
+      },
+      // A draft whose last test failed, submitted again.
+      '/v2/themes/theme-3/versions/?page_size=1': {
+        results: [{ id: 'version-3', status: 'draft', version: '1.0.3' }],
+      },
+      '/v2/themes/theme-3/versions/version-3/': {
+        id: 'version-3',
+        status: 'draft',
+        version: '1.0.3',
+        rejection: null,
+        test_errors: [
+          {
+            file: 'templates/product.jinja',
+            missing: false,
+            message: "'price' is not defined",
+          },
+          { file: 'templates/cart.jinja', missing: true, message: null },
+        ],
+      },
+      'POST /v2/themes/theme-3/versions/version-3/status/': {
+        id: 'version-3',
+        status: 'testing',
+        version: '1.0.3',
+      },
     };
     let server: Server;
     let apiUrl: string;
@@ -127,7 +161,9 @@ describe('CLI Commands Integration', () => {
 
     beforeAll(async () => {
       server = createServer((req, res) => {
-        const body = routes[req.url ?? ''];
+        const url = req.url ?? '';
+        const body =
+          req.method === 'POST' ? routes[`POST ${url}`] : routes[url];
         res.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(body ?? { detail: 'Not found.' }));
       });
@@ -209,6 +245,44 @@ describe('CLI Commands Integration', () => {
       const { output } = await run(['--debug', ...submit]);
 
       expect(output).toMatch(/^\s+at /m);
+    }, 20000);
+
+    it('should only let a version in testing be withdrawn', async () => {
+      const { code, output } = await run([
+        'status',
+        '-t',
+        'theme-2',
+        '--target',
+        'archived',
+      ]);
+
+      expect(code).toBe(1);
+      expect(output).toContain('Current status: Testing (testing)');
+      expect(output).toContain(
+        'Transition testing → archived is not allowed for partners. Allowed: draft'
+      );
+    }, 20000);
+
+    it('should list the files the last test failed on, then submit', async () => {
+      const { code, output } = await run([
+        'status',
+        '-t',
+        'theme-3',
+        '--target',
+        'pending_review',
+        '-y',
+      ]);
+
+      expect(code).toBe(0);
+      expect(output).toContain(
+        'The last theme test failed. Fix these files, then submit again:'
+      );
+      expect(output).toContain(
+        "• templates/product.jinja: 'price' is not defined"
+      );
+      expect(output).toContain('• templates/cart.jinja: the file is missing');
+      expect(output).toContain('Status updated: Draft → Testing');
+      expect(output).toContain('Zid is testing this version.');
     }, 20000);
   });
 });

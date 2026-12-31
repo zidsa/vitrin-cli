@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-20
+
+Zid now tests a submitted theme version before review, and publishes an update
+that passes unless the theme is reviewed by hand. Release before the backend
+change that adds the `testing` status (extension-backend CR-36957).
+
+### Changed
+- `vitrin status` knows the `testing` status: it shows it, and lets the
+  partner withdraw a version under test (`testing → draft`). It used to stop
+  with `Cannot read properties of undefined (reading 'filter')`. The TUI's
+  *Versions* view no longer fails on it either.
+- After a failed test, `vitrin status` lists each file the test failed on and
+  why, until the version is submitted again. After a submission it says the
+  version is being tested and how to see the result.
+- `push`, `update`, `status` and the TUI say a submitted version is tested
+  first, then published or sent to review, instead of saying Zid staff
+  approve and publish every version.
+
 ## [1.5.0] - 2026-12-11
 
 Theme versions now go through review: Zid staff approve and publish every
